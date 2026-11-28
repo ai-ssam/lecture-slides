@@ -43,8 +43,8 @@ body.fc #rowF #favs{display:none}
 body.aud-mode .hdl{display:none}
 #viewport,#box,#pres{touch-action:none}
 #cropGhost{display:none;position:absolute;pointer-events:none;opacity:.38;z-index:1}#cropGhost img{width:100%;height:100%;display:block;pointer-events:none}
-#cropBar{display:none;position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:30;background:#F97316;color:#fff;padding:5px 8px 5px 14px;border-radius:20px;gap:10px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.3);white-space:nowrap;max-width:94%}
-#cropBar span{font-size:12px;opacity:.95;overflow:hidden;text-overflow:ellipsis}#cropBar button{background:#fff;color:#C2410C;border:0;border-radius:14px;padding:4px 12px;font-weight:700;cursor:pointer}
+#cropBar{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;opacity:.94;z-index:30;background:#F97316;color:#fff;padding:5px 8px 5px 14px;border-radius:20px;gap:10px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.3);white-space:nowrap;max-width:94%}
+#cropBar span{font-size:12px;opacity:.95;overflow:hidden;text-overflow:ellipsis}#cropBar button{pointer-events:auto;background:#fff;color:#C2410C;border:0;border-radius:14px;padding:4px 12px;font-weight:700;cursor:pointer}
 body.cropping #cropBar{display:flex}
 body.cropping #viewport{box-shadow:inset 0 0 0 4px #F97316}
 #inspector .btn.cropon{background:#F97316;color:#fff;border-color:#EA580C;font-weight:700}
@@ -60,7 +60,7 @@ body.narrow.ovl #hL{left:min(var(--lwf),84vw)}body.narrow.ovr #hR{right:min(var(
 body.narrow #app{grid-template-columns:0 0 minmax(0,1fr) 0 0}
 body.touch .grp:has(#bCap){display:none}
 #recBox .rec{display:flex;justify-content:space-between;gap:14px;width:100%}#recBox .rec{min-width:260px}#recBox .rn{flex:1;min-width:0;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#recBox .rt{color:var(--mut);font-size:12px;white-space:nowrap}
-#recBox .rnone{padding:6px 12px;color:var(--mut);font-size:13px}#recBox .rsep{height:1px;background:var(--line);margin:4px 0}#recClear{color:#B42318}
+#mOpen>.rsep,#mSave>.rsep{height:1px;background:var(--line);margin:4px 0}#recBox .rnone{padding:6px 12px;color:var(--mut);font-size:13px}#recBox .rsep{height:1px;background:var(--line);margin:4px 0}#recClear{color:#B42318}
 #pgNav{display:none;align-items:center;gap:6px}#pgNav button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 12px;font-size:14px}#pgNav b{min-width:44px;text-align:center}
 body.narrow #pgNav{display:inline-flex}body.narrow #stHint,body.narrow #stPos{display:none}
 body.narrow #status{padding:4px 8px;justify-content:space-between}body.narrow #pgNav button{padding:6px 18px}
@@ -284,13 +284,11 @@ body.mm #viewport{background:#D9CFF0}
     <span class="logo">강의슬라이드</span>
     <input id="title" value="제목 없는 강의" title="프로젝트 이름">
     <span class="grp"><button id="bNew">새로 만들기</button></span>
-    <span class="grp split" style="position:relative"><button id="bOpen" title="파일에서 열기">열기</button><button class="dd-t" data-dd="mOpen" title="더 보기">▾</button><div class="ddm" id="mOpen" hidden><button id="bOpenFolder">📁 동기화 폴더의 프로젝트…</button><div id="recBox"><div class="ddh" id="recH">최근 항목</div><div id="recList"></div><div class="rsep"></div><button id="recClear" hidden>목록 비우기</button></div></div></span>
-    <span class="grp split" style="position:relative"><button id="bSave" class="pri" title="Ctrl+S · 편집용 원본(.lecture) 저장">💾 저장</button><button class="dd-t pri" data-dd="mSave" title="더 보기">▾</button><div class="ddm" id="mSave" hidden><button id="bSaveAs" title="Ctrl+Shift+S">다른 이름으로 저장…</button><button id="bFolder" title="Google Drive·OneDrive·Dropbox 동기화 폴더 연결">📁 동기화 폴더 설정…</button></div></span>
+    <span class="grp split" style="position:relative"><button id="bOpen" title="파일에서 열기">열기</button><button class="dd-t" data-dd="mOpen" title="더 보기">▾</button><div class="ddm" id="mOpen" hidden><button id="bOpenFolder">📁 동기화 폴더의 프로젝트…</button><div class="rsep"></div><button id="bImg">🖼 이미지 삽입…</button><button id="bHtml">HTML 가져오기…</button><button id="bPdf">PDF 가져오기…</button><div class="rsep"></div><div id="recBox"><div class="ddh" id="recH">최근 항목</div><div id="recList"></div><div class="rsep"></div><button id="recClear" hidden>목록 비우기</button></div></div></span>
+    <span class="grp split" style="position:relative"><button id="bSave" class="pri" title="Ctrl+S · 편집용 원본(.lecture) 저장">💾 저장</button><button class="dd-t pri" data-dd="mSave" title="더 보기">▾</button><div class="ddm" id="mSave" hidden><button id="bSaveAs" title="Ctrl+Shift+S">다른 이름으로 저장…</button><button id="bFolder" title="Google Drive·OneDrive·Dropbox 동기화 폴더 연결">📁 동기화 폴더 설정…</button><div class="rsep"></div><div class="ddh">완성본으로 내보내기</div><button id="bPng">PNG 이미지로 저장</button><button id="bPrint" title="Ctrl+P">PDF로 저장 / 인쇄…</button><button id="bPptx">PowerPoint(.pptx)로 저장</button></div></span>
     <span class="sep"></span>
     <span class="grp split" style="position:relative"><button id="bCap" title="다른 창이나 화면의 영역을 캡처">📷 캡처</button><button class="dd-t" data-dd="mCap" id="bCapDd" title="이미지를 넣는 위치">▾</button><div class="ddm" id="mCap" hidden><div class="ddh">이미지 넣는 위치</div><button id="pmNew"></button><button id="pmHere"></button></div></span>
-    <span class="grp" style="position:relative"><button class="dd-t full" data-dd="mImp" title="이미지·HTML·PDF 가져오기">⬇ 가져오기 ▾</button><div class="ddm" id="mImp" hidden><button id="bImg">이미지 넣기…</button><button id="bHtml">HTML 가져오기…</button><button id="bPdf">PDF 가져오기…</button></div></span>
     <span class="sep"></span>
-    <span class="grp" style="position:relative"><button class="dd-t full" data-dd="mExp" title="완성본으로 내보내기 (편집용 원본은 「저장」)">⬆ 내보내기 ▾</button><div class="ddm" id="mExp" hidden><button id="bPng">PNG 이미지로 저장</button><button id="bPrint" title="Ctrl+P">PDF로 저장 / 인쇄…</button><button id="bPptx">PowerPoint(.pptx)로 저장</button></div></span>
     <span class="sp"></span>
     <span id="dirty"></span>
     <button id="bHelp">단축키</button>
@@ -321,7 +319,7 @@ body.mm #viewport{background:#D9CFF0}
       <div id="favs"></div>
       <div id="zoomBox"><button id="bSnap" title="다른 도형·슬라이드 가장자리/중앙에 달라붙어요 (드래그 중 Alt: 잠시 끄기)">🧲 스냅</button><span class="vs"></span><button id="zOut" title="축소 (Ctrl+-)">－</button><input id="zPct" type="text" inputmode="numeric" value="100%" title="화면 배율 · 숫자를 직접 입력하고 Enter (10~400)"><button id="zIn" title="확대 (Ctrl++ / Ctrl+휠)">＋</button><button id="zFit" title="화면에 맞추기 (Ctrl+0)">맞춤</button><button id="z100" title="실제 크기 100% (Ctrl+1)">100%</button></div><button id="bFoldF" class="fold" title="즐겨찾기 줄 접기"></button></div>
     </div>
-    <div id="viewport"><div id="cropBar"><b>✂ 자르기 모드</b><span>모서리·가장자리를 끌어서 자르세요 · 흐린 부분이 잘려나간 영역</span><button id="cropDone">완료 (Enter)</button></div><div id="mbar" hidden><b>🧩 마스터 편집 중</b><span id="mbName"></span><button id="mbDone">편집 끝내기</button></div><div id="boxOuter"><div id="box"><div id="stage"></div><div id="cropGhost"><img alt=""></div><svg id="ui" viewBox="0 0 1280 720"></svg></div></div></div>
+    <div id="viewport"><div id="cropBar"><b>✂ 자르기 모드</b><button id="cropDone">완료 (Enter)</button></div><div id="mbar" hidden><b>🧩 마스터 편집 중</b><span id="mbName"></span><button id="mbDone">편집 끝내기</button></div><div id="boxOuter"><div id="box"><div id="stage"></div><div id="cropGhost"><img alt=""></div><svg id="ui" viewBox="0 0 1280 720"></svg></div></div></div>
     <div id="status"><span id="stTool"></span><span id="pgNav"><button id="pgPrev" title="이전 슬라이드">◀</button><b id="pgNo"></b><button id="pgNext" title="다음 슬라이드">▶</button></span><span id="stPos"></span><span id="stHint"></span></div>
   </main>
   <div id="rzR" class="rz" title="드래그: 폭 조절 · 더블클릭: 기본 폭"></div>
@@ -973,7 +971,7 @@ function renderUI(){
   const fr=editText?null:selFrame();
   if(fr){
     const hs=11*TK/view.s,b=fr.box,cx=b.x+b.w/2,cy=b.y+b.h/2;
-    if(fr.list.length>1)for(const q of fr.list){const qb=rbox(q);h+='<rect x="'+qb.x+'" y="'+qb.y+'" width="'+qb.w+'" height="'+qb.h+'" fill="none" stroke="#93B4F8" stroke-width="1" vector-effect="non-scaling-stroke"/>';}
+    if(fr.list.length>1)for(const q of fr.list){const qb=rbox(q);h+='<rect x="'+qb.x+'" y="'+qb.y+'" width="'+qb.w+'" height="'+qb.h+'" fill="rgba(37,99,235,.08)" stroke="#2563EB" stroke-width="2" vector-effect="non-scaling-stroke"/>';}
     h+='<rect x="'+b.x+'" y="'+b.y+'" width="'+b.w+'" height="'+b.h+'" fill="none" stroke="'+(fr.locked?'#F59E0B':'#2563EB')+'" stroke-width="1.5" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"'+(fr.rot?' transform="rotate('+fr.rot+' '+cx+' '+cy+')"':'')+'/>';
     for(const hd of frameHandles(fr)){
       if(hd.n==='rot'){const t=rotP(cx,b.y,cx,cy,fr.rot);h+='<line x1="'+t.x+'" y1="'+t.y+'" x2="'+hd.x+'" y2="'+hd.y+'" stroke="#2563EB" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle cx="'+hd.x+'" cy="'+hd.y+'" r="'+(hs*0.62)+'" fill="#fff" stroke="#2563EB" stroke-width="1.5" vector-effect="non-scaling-stroke"/>';}
@@ -1456,10 +1454,15 @@ function handleAt(fr,p){const hs=12*TK/view.s;for(const hd of frameHandles(fr))i
 const ROT_SVG="<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M12 4a8 8 0 1 0 7.5 5.2' fill='none' stroke='white' stroke-width='4.5' stroke-linecap='round'/><path d='M12 4a8 8 0 1 0 7.5 5.2' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/><path d='M21 2.5v8h-8z' fill='black' stroke='white' stroke-width='1.2'/></svg>";
 const ROT_CURSOR='url("data:image/svg+xml,'+encodeURIComponent(ROT_SVG)+'") 12 12, grab';
 const BASE_ANG={e:0,se:45,s:90,sw:135,w:180,nw:225,n:270,ne:315},CUR4=['ew-resize','nwse-resize','ns-resize','nesw-resize'];
-const CROP_SVG="<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><path d='M8 2v18h18M2 8h18v18' fill='none' stroke='#fff' stroke-width='6' stroke-linejoin='miter'/><path d='M8 2v18h18M2 8h18v18' fill='none' stroke='#111827' stroke-width='3' stroke-linejoin='miter'/></svg>";
-const CROP_CURSOR='url("data:image/svg+xml,'+encodeURIComponent(CROP_SVG)+'") 14 14, crosshair';
+const CROP_PATHS={nw:'M8 24V8h16',ne:'M20 24V8H4',sw:'M8 4v16h16',se:'M20 4v16H4',n:'M5 7h18M14 7v16',s:'M5 21h18M14 21V5',w:'M7 5v18M7 14h16',e:'M21 5v18M21 14H5'};
+const CROP_HOT={nw:'8 8',ne:'20 8',sw:'8 20',se:'20 20',n:'14 7',s:'14 21',w:'7 14',e:'21 14'},cropCurCache={};
+function cropCursor(n){
+  if(cropCurCache[n])return cropCurCache[n];const d=CROP_PATHS[n];if(!d)return 'crosshair';
+  const svg="<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><path d='"+d+"' fill='none' stroke='#fff' stroke-width='6' stroke-linecap='square' stroke-linejoin='miter'/><path d='"+d+"' fill='none' stroke='#111827' stroke-width='3' stroke-linecap='square' stroke-linejoin='miter'/></svg>";
+  return cropCurCache[n]='url("data:image/svg+xml,'+encodeURIComponent(svg)+'") '+CROP_HOT[n]+', crosshair';
+}
 function cursorFor(n,rot){
-  if(cropId&&n!=='rot')return CROP_CURSOR;
+  if(cropId&&n!=='rot')return cropCursor(n);
   if(n==='rot')return ROT_CURSOR;if(n==='a1'||n==='a2')return 'move';
   const a=((BASE_ANG[n]+(rot||0))%360+360)%360;return CUR4[Math.round(a/45)%4];
 }
@@ -1640,13 +1643,21 @@ async function addImage(dataURL){
   sel=null;nextNum=1;renderAll();toast('이미지를 넣었어요');
 }
 async function addImageFiles(files){for(const f of files){if(f.type.startsWith('image/'))await addImage(await readFileURL(f));}}
+const CLIP_MARK='lecture-slides:objects';
+document.addEventListener('copy',e=>{
+  if(IS_AUD||pres)return;const t=e.target;if(t&&(t.tagName==='INPUT'&&t.type==='text'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+  if(String(window.getSelection&&window.getSelection()||'').length)return;
+  const l=selList();if(!l.length)return;
+  clipObj=l.map(cloneObj);e.clipboardData.setData('text/plain',CLIP_MARK);e.preventDefault();toast('복사했어요 · '+l.length+'개 · Ctrl+V 로 붙여넣기');
+});
 document.addEventListener('paste',async e=>{
   if(IS_AUD||pres)return;
   const t=e.target;if(t&&(t.tagName==='INPUT'&&t.type==='text'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
   const items=[...(e.clipboardData&&e.clipboardData.items||[])];
+  const txt=e.clipboardData&&e.clipboardData.getData('text/plain')||'';
+  if(clipObj&&clipObj.length&&txt.indexOf(CLIP_MARK)>=0){e.preventDefault();snap();const ns=dupObjs(clipObj,24,24);clipObj=ns.map(cloneObj);curSlide().objects.push(...ns);setSel(ns.map(o=>o.id));renderStage();renderInspector();return;}
   const img=items.find(i=>i.type.startsWith('image/'));
   if(img){e.preventDefault();await addImageFiles([img.getAsFile()]);return;}
-  const txt=e.clipboardData&&e.clipboardData.getData('text/plain')||'';
   if(/^\s*(<!doctype html|<html)/i.test(txt)){e.preventDefault();openImportDialog(txt,'붙여넣은 HTML');return;}
   if(clipObj&&clipObj.length){e.preventDefault();snap();const ns=dupObjs(clipObj,24,24);clipObj=ns.map(cloneObj);curSlide().objects.push(...ns);setSel(ns.map(o=>o.id));renderStage();renderInspector();}
 });
@@ -2452,7 +2463,7 @@ function showHelp(){
   +'<tr><th>배치</th><td><kbd>]</kbd>/<kbd>[</kbd> 한 단계 앞/뒤 · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>/<kbd>[</kbd> 맨 앞/맨 뒤 · <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>/<kbd>V</kbd> 스타일 복사/붙여넣기 · <kbd>Alt</kbd>+클릭 잠긴 도형 선택 · 드래그 중 <kbd>Alt</kbd> 스냅 잠시 끄기</td></tr>'
   +'<tr><th>화면</th><td><kbd>Ctrl</kbd>+휠 또는 <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd> 확대·축소 · <kbd>Ctrl</kbd>+<kbd>0</kbd> 맞춤 · <kbd>Ctrl</kbd>+<kbd>1</kbd> 실제 크기(100%) · 아래쪽 %칸에 숫자 직접 입력 · <kbd>Space</kbd>+드래그 또는 휠 버튼 드래그로 이동</td></tr>'
   +'<tr><th>꾸미기</th><td>글자/이미지를 고르면 오른쪽에 <b>아이콘 버튼</b>(그림자·외곽선·배경띠 / 테두리·둥근 모서리·그림자·반전·반투명)과 <b>기본 세트</b>가 떠요. 「＋ 내 꾸미기 저장」으로 이름 붙여 저장하고, 칩을 누르면 적용 · ✎ 이름 변경 · × 삭제. 세밀한 값은 「자세히」</td></tr>'
-  +'<tr><th>메뉴</th><td><b>저장</b>은 편집용 원본(.lecture), <b>내보내기</b>는 완성본(PNG · PDF · PowerPoint)이에요. 「캡처 ▾」에서 이미지를 새 슬라이드로 넣을지 현재 슬라이드에 얹을지 고르고, 「가져오기 ▾」에 이미지·HTML·PDF가 있어요. PowerPoint로 저장하면 도형·글자·이미지가 편집 가능한 개체로 들어가고, 모자이크가 있는 슬라이드는 이미지가 한 장으로 합쳐져요</td></tr>'
+  +'<tr><th>메뉴</th><td><b>저장</b>은 편집용 원본(.lecture)이고, 「저장 ▾」 아래쪽에 완성본(PNG · PDF · PowerPoint) 내보내기가 있어요. 「캡처 ▾」에서 이미지를 새 슬라이드로 넣을지 현재 슬라이드에 얹을지 고르고, 「열기 ▾」에 이미지 삽입·HTML·PDF 가져오기가 있어요. PowerPoint로 저장하면 도형·글자·이미지가 편집 가능한 개체로 들어가고, 모자이크가 있는 슬라이드는 이미지가 한 장으로 합쳐져요</td></tr>'
   +'<tr><th>📁 폴더</th><td>「📁 폴더」에서 Google Drive·OneDrive·Dropbox 동기화 폴더를 연결하면 저장(Ctrl+S)·자동 저장이 그 폴더로 가고 목록에서 바로 열어요. 설정(즐겨찾기·내 꾸미기·화면)도 파일로 내보내고 불러올 수 있어요. 다른 기기에서 파일이 바뀌면 경고해요</td></tr>'
   +'<tr><th>마스터</th><td>오른쪽 패널 「마스터 만들기/편집」 · 글자에 <kbd>{n}</kbd> 쪽번호, <kbd>{total}</kbd> 전체 쪽수 · 이미지 선택 후 「배경으로 만들기」</td></tr>'
   +'<tr><th>슬라이드</th><td><kbd>PageUp</kbd>/<kbd>PageDown</kbd> 이동 · 방향키(선택 없을 때) · <kbd>E</kbd> HTML 글자 편집</td></tr>'
@@ -2483,7 +2494,7 @@ document.addEventListener('keydown',e=>{
   if(ctrl&&(c==='Digit0'||c==='Numpad0')){e.preventDefault();zoomFit();return;}
   if(ctrl&&(c==='Digit1'||c==='Numpad1')){e.preventDefault();zoom100();return;}
   if(ctrl&&e.shiftKey&&(c==='BracketRight'||c==='BracketLeft')){e.preventDefault();doAct(c==='BracketRight'?'front':'back');return;}
-  if(ctrl&&c==='KeyC'){const l=selList();if(l.length){clipObj=l.map(cloneObj);e.preventDefault();toast('복사했어요 · Ctrl+V 로 붙여넣기');}return;}
+  if(ctrl&&c==='KeyC'){return;}
   if(ctrl&&c==='KeyA'){e.preventDefault();setSel(curSlide().objects.filter(o=>!o.locked).map(o=>o.id));renderUI();renderInspector();return;}
   if(ctrl&&c==='KeyG'){e.preventDefault();doAct(e.shiftKey?'ungrp':'grp');return;}
   if(ctrl&&c==='KeyD'){const l=selList();if(l.length){e.preventDefault();snap();const ns=dupObjs(l,24,24);curSlide().objects.push(...ns);setSel(ns.map(o=>o.id));renderStage();renderInspector();}return;}

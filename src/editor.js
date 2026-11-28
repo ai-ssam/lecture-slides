@@ -489,7 +489,7 @@ function renderUI(){
   const fr=editText?null:selFrame();
   if(fr){
     const hs=11*TK/view.s,b=fr.box,cx=b.x+b.w/2,cy=b.y+b.h/2;
-    if(fr.list.length>1)for(const q of fr.list){const qb=rbox(q);h+='<rect x="'+qb.x+'" y="'+qb.y+'" width="'+qb.w+'" height="'+qb.h+'" fill="none" stroke="#93B4F8" stroke-width="1" vector-effect="non-scaling-stroke"/>';}
+    if(fr.list.length>1)for(const q of fr.list){const qb=rbox(q);h+='<rect x="'+qb.x+'" y="'+qb.y+'" width="'+qb.w+'" height="'+qb.h+'" fill="rgba(37,99,235,.08)" stroke="#2563EB" stroke-width="2" vector-effect="non-scaling-stroke"/>';}
     h+='<rect x="'+b.x+'" y="'+b.y+'" width="'+b.w+'" height="'+b.h+'" fill="none" stroke="'+(fr.locked?'#F59E0B':'#2563EB')+'" stroke-width="1.5" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"'+(fr.rot?' transform="rotate('+fr.rot+' '+cx+' '+cy+')"':'')+'/>';
     for(const hd of frameHandles(fr)){
       if(hd.n==='rot'){const t=rotP(cx,b.y,cx,cy,fr.rot);h+='<line x1="'+t.x+'" y1="'+t.y+'" x2="'+hd.x+'" y2="'+hd.y+'" stroke="#2563EB" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle cx="'+hd.x+'" cy="'+hd.y+'" r="'+(hs*0.62)+'" fill="#fff" stroke="#2563EB" stroke-width="1.5" vector-effect="non-scaling-stroke"/>';}
@@ -972,10 +972,15 @@ function handleAt(fr,p){const hs=12*TK/view.s;for(const hd of frameHandles(fr))i
 const ROT_SVG="<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M12 4a8 8 0 1 0 7.5 5.2' fill='none' stroke='white' stroke-width='4.5' stroke-linecap='round'/><path d='M12 4a8 8 0 1 0 7.5 5.2' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/><path d='M21 2.5v8h-8z' fill='black' stroke='white' stroke-width='1.2'/></svg>";
 const ROT_CURSOR='url("data:image/svg+xml,'+encodeURIComponent(ROT_SVG)+'") 12 12, grab';
 const BASE_ANG={e:0,se:45,s:90,sw:135,w:180,nw:225,n:270,ne:315},CUR4=['ew-resize','nwse-resize','ns-resize','nesw-resize'];
-const CROP_SVG="<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><path d='M8 2v18h18M2 8h18v18' fill='none' stroke='#fff' stroke-width='6' stroke-linejoin='miter'/><path d='M8 2v18h18M2 8h18v18' fill='none' stroke='#111827' stroke-width='3' stroke-linejoin='miter'/></svg>";
-const CROP_CURSOR='url("data:image/svg+xml,'+encodeURIComponent(CROP_SVG)+'") 14 14, crosshair';
+const CROP_PATHS={nw:'M8 24V8h16',ne:'M20 24V8H4',sw:'M8 4v16h16',se:'M20 4v16H4',n:'M5 7h18M14 7v16',s:'M5 21h18M14 21V5',w:'M7 5v18M7 14h16',e:'M21 5v18M21 14H5'};
+const CROP_HOT={nw:'8 8',ne:'20 8',sw:'8 20',se:'20 20',n:'14 7',s:'14 21',w:'7 14',e:'21 14'},cropCurCache={};
+function cropCursor(n){
+  if(cropCurCache[n])return cropCurCache[n];const d=CROP_PATHS[n];if(!d)return 'crosshair';
+  const svg="<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><path d='"+d+"' fill='none' stroke='#fff' stroke-width='6' stroke-linecap='square' stroke-linejoin='miter'/><path d='"+d+"' fill='none' stroke='#111827' stroke-width='3' stroke-linecap='square' stroke-linejoin='miter'/></svg>";
+  return cropCurCache[n]='url("data:image/svg+xml,'+encodeURIComponent(svg)+'") '+CROP_HOT[n]+', crosshair';
+}
 function cursorFor(n,rot){
-  if(cropId&&n!=='rot')return CROP_CURSOR;
+  if(cropId&&n!=='rot')return cropCursor(n);
   if(n==='rot')return ROT_CURSOR;if(n==='a1'||n==='a2')return 'move';
   const a=((BASE_ANG[n]+(rot||0))%360+360)%360;return CUR4[Math.round(a/45)%4];
 }
@@ -1156,13 +1161,21 @@ async function addImage(dataURL){
   sel=null;nextNum=1;renderAll();toast('이미지를 넣었어요');
 }
 async function addImageFiles(files){for(const f of files){if(f.type.startsWith('image/'))await addImage(await readFileURL(f));}}
+const CLIP_MARK='lecture-slides:objects';
+document.addEventListener('copy',e=>{
+  if(IS_AUD||pres)return;const t=e.target;if(t&&(t.tagName==='INPUT'&&t.type==='text'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+  if(String(window.getSelection&&window.getSelection()||'').length)return;
+  const l=selList();if(!l.length)return;
+  clipObj=l.map(cloneObj);e.clipboardData.setData('text/plain',CLIP_MARK);e.preventDefault();toast('복사했어요 · '+l.length+'개 · Ctrl+V 로 붙여넣기');
+});
 document.addEventListener('paste',async e=>{
   if(IS_AUD||pres)return;
   const t=e.target;if(t&&(t.tagName==='INPUT'&&t.type==='text'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
   const items=[...(e.clipboardData&&e.clipboardData.items||[])];
+  const txt=e.clipboardData&&e.clipboardData.getData('text/plain')||'';
+  if(clipObj&&clipObj.length&&txt.indexOf(CLIP_MARK)>=0){e.preventDefault();snap();const ns=dupObjs(clipObj,24,24);clipObj=ns.map(cloneObj);curSlide().objects.push(...ns);setSel(ns.map(o=>o.id));renderStage();renderInspector();return;}
   const img=items.find(i=>i.type.startsWith('image/'));
   if(img){e.preventDefault();await addImageFiles([img.getAsFile()]);return;}
-  const txt=e.clipboardData&&e.clipboardData.getData('text/plain')||'';
   if(/^\s*(<!doctype html|<html)/i.test(txt)){e.preventDefault();openImportDialog(txt,'붙여넣은 HTML');return;}
   if(clipObj&&clipObj.length){e.preventDefault();snap();const ns=dupObjs(clipObj,24,24);clipObj=ns.map(cloneObj);curSlide().objects.push(...ns);setSel(ns.map(o=>o.id));renderStage();renderInspector();}
 });
