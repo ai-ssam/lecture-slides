@@ -192,9 +192,11 @@ body.mm #viewport{background:#D9CFF0}
 #inspector textarea{width:100%;height:96px;border:1px solid var(--line);border-radius:6px;padding:6px;resize:vertical;user-select:text}
 .te{position:absolute;margin:0;overflow:visible;resize:none;user-select:text;z-index:5;cursor:text}
 #fmtBar{position:fixed;z-index:80;display:none;align-items:center;gap:4px;padding:4px 6px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.2);font-size:12.5px}
+#fmtBar>*{flex:none}
 #fmtBar button{min-width:30px;height:28px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:0 7px;cursor:pointer;white-space:nowrap}
 #fmtBar button.on{background:#DCE8FF;color:#1E3A8A;border-color:#2563EB;box-shadow:inset 0 0 0 1px #2563EB}
 #fmtBar label{display:inline-flex;align-items:center;gap:4px;color:#4B5563}#fmtBar input[type=color]{width:26px;height:26px;padding:0;border:1px solid var(--line);border-radius:5px;background:#fff}#fmtBar input[type=number]{width:52px;height:28px;border:1px solid var(--line);border-radius:6px;padding:0 4px}
+#fmtBar .cbtn i{display:inline-block;width:14px;height:14px;border:1px solid rgba(0,0,0,.35);border-radius:3px;vertical-align:-2px;margin-right:4px}
 #fmtBar .fsep{width:1px;height:20px;background:var(--line);margin:0 3px}
 /* 슬라이드 내부 레이어 */
 .l-bg,.l-img,.l-frame,.l-mos,.l-ann,.l-ink{position:absolute;left:0;top:0;width:1280px;height:var(--H,720px)}

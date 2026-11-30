@@ -1162,8 +1162,9 @@ function startText(p){
 let fmtBar=null;
 function ensureFmtBar(){
   if(fmtBar)return fmtBar;const d=document.createElement('div');d.id='fmtBar';
-  d.innerHTML='<button type="button" data-f="b" title="굵게 (Ctrl+B)"><b>가</b></button><button type="button" data-f="i" title="기울임 (Ctrl+I)"><i>가</i></button><button type="button" data-f="u" title="밑줄 (Ctrl+U)"><u>가</u></button><button type="button" data-f="s" title="취소선"><s>가</s></button><span class="fsep"></span><label title="선택한 글자 색">글자색<input type="color" data-f="c" value="#000000"></label><label title="선택한 글자 배경색">배경<input type="color" data-f="bg" value="#FFE066"></label><button type="button" data-f="nobg" title="배경색 없애기">배경 ✕</button><span class="fsep"></span><label title="선택한 글자 크기(px)">크기<input type="number" data-f="z" min="6" max="300" step="1"></label><button type="button" data-f="clr" title="선택한 글자의 서식 지우기">서식 지우기</button>';
+  d.innerHTML='<button type="button" data-f="b" title="굵게 (Ctrl+B)"><b>가</b></button><button type="button" data-f="i" title="기울임 (Ctrl+I)"><i>가</i></button><button type="button" data-f="u" title="밑줄 (Ctrl+U)"><u>가</u></button><button type="button" data-f="s" title="취소선"><s>가</s></button><span class="fsep"></span><button type="button" data-f="cpick" data-k="c" class="cbtn" title="선택한 글자 색"><i style="background:#000"></i>글자색 ▾</button><button type="button" data-f="cpick" data-k="bg" class="cbtn" title="선택한 글자 배경색"><i style="background:#FFE066"></i>배경 ▾</button><button type="button" data-f="nobg" title="배경색 없애기">배경 ✕</button><span class="fsep"></span><label title="선택한 글자 크기(px)">크기<input type="number" data-f="z" min="6" max="300" step="1"></label><button type="button" data-f="clr" title="선택한 글자의 서식 지우기">서식 지우기</button>';
   d.addEventListener('mousedown',e=>{if(e.target.tagName!=='INPUT')e.preventDefault();});
+  document.addEventListener('mousedown',e=>{if(fmtBar&&fmtBar.style.display==='flex'&&e.target.closest&&e.target.closest('#cpop'))e.preventDefault();},true);
   document.body.appendChild(d);return fmtBar=d;
 }
 function openTextEditor(o,isNew){
@@ -1188,7 +1189,7 @@ function openTextEditor(o,isNew){
   const restoreSel=()=>{const s=getSelection(),r=document.createRange(),p1=posAt(selA),p2=posAt(selB);r.setStart(p1[0],p1[1]);r.setEnd(p2[0],p2[1]);s.removeAllRanges();s.addRange(r);};
   const place=()=>{const r=ed.getBoundingClientRect(),h=bar.offsetHeight||34;let t=r.top-h-8;if(t<4)t=Math.min(r.bottom+8,innerHeight-h-4);bar.style.left=Math.max(4,Math.min(r.left,innerWidth-bar.offsetWidth-4))+'px';bar.style.top=t+'px';};
   const rangeEff=()=>{const runs=domRuns();let pos=0;const hit=[];for(const r of runs){const e=pos+r.t.length;if(e>selA&&pos<selB||(selA===selB&&pos<=selA&&selA<=e&&!hit.length))hit.push(runEff(o,r));pos=e;}return hit.length?hit:[runEff(o,{})];};
-  const updBar=()=>{if(done)return;saveSel();const h=rangeEff();for(const k of['b','i','u','s'])bar.querySelector('[data-f='+k+']').classList.toggle('on',h.every(e=>e[k]));const c=bar.querySelector('[data-f=c]');c.value=(/^#[0-9a-f]{6}$/i.test(h[0].c)?h[0].c:'#000000');const z=bar.querySelector('[data-f=z]');if(document.activeElement!==z)z.value=Math.round(h[0].z);place();};
+  const updBar=()=>{if(done)return;saveSel();const h=rangeEff();for(const k of['b','i','u','s'])bar.querySelector('[data-f='+k+']').classList.toggle('on',h.every(e=>e[k]));bar.querySelector('[data-k=c] i').style.background=h[0].c;const z=bar.querySelector('[data-f=z]');if(document.activeElement!==z)z.value=Math.round(h[0].z);place();};
   const applyFmt=(key,val)=>{
     if(selA===selB){toast('먼저 바꿀 글자를 드래그로 선택하세요');return;}
     const runs=domRuns();let pos=0;const parts=[];
@@ -1221,7 +1222,7 @@ function openTextEditor(o,isNew){
     if(isNew)setTool('select');renderStage();renderInspector();markDirty();
   };
   const onSel=()=>{if(!done&&document.activeElement===ed)updBar();};
-  const onDoc=e=>{if(done)return;if(ed.contains(e.target)||bar.contains(e.target))return;commit(true);};
+  const onDoc=e=>{if(done)return;if(ed.contains(e.target)||bar.contains(e.target)||e.target.closest('#cpop'))return;commit(true);};
   document.addEventListener('selectionchange',onSel);document.addEventListener('pointerdown',onDoc,true);
   ed.addEventListener('input',()=>{const k=ed.querySelectorAll('div');if(k.length){const runs=domRuns();renderEd(runs);}place();});
   ed.addEventListener('paste',e=>{e.preventDefault();e.stopPropagation();const t=(e.clipboardData&&e.clipboardData.getData('text/plain')||'').replace(/\r\n?/g,'\n');if(t)insertAtSel(t);});
@@ -1229,10 +1230,9 @@ function openTextEditor(o,isNew){
     if(e.key==='Escape'){commit(false);return;}
     if(e.key==='Enter'){e.preventDefault();if(e.ctrlKey||e.metaKey){commit(true);return;}insertAtSel('\n');return;}
     if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey){const k=e.key.toLowerCase();if(k==='b'||k==='i'||k==='u'){e.preventDefault();saveSel();applyFmt(k);}}});
-  ed.addEventListener('blur',e=>{if(done)return;if(e.relatedTarget&&bar.contains(e.relatedTarget))return;setTimeout(()=>{if(!done&&document.activeElement!==ed&&!bar.contains(document.activeElement))commit(true);},0);});
+  ed.addEventListener('blur',e=>{if(done)return;if(e.relatedTarget&&bar.contains(e.relatedTarget))return;setTimeout(()=>{if(!done&&document.activeElement!==ed&&!bar.contains(document.activeElement)&&!(document.activeElement.closest&&document.activeElement.closest('#cpop')))commit(true);},0);});
   ed.addEventListener('pointerdown',e=>e.stopPropagation());
-  bar.onclick=e=>{const b=e.target.closest('button[data-f]');if(!b||done)return;saveSel();applyFmt(b.dataset.f);};
-  bar.oninput=e=>{const t=e.target;if(t.tagName!=='INPUT'||done)return;const k=t.dataset.f;if(k==='z')return;applyFmt(k,t.value);};
+  bar.onclick=e=>{const b=e.target.closest('button[data-f]');if(!b||done)return;if(b.dataset.f==='cpick'){const k=b.dataset.k,sw=b.querySelector('i');openColorPopup(b,sw.style.background||'#000000',c=>{sw.style.background=c;applyFmt(k,c);});const pp=$('#cpop');if(pp){const r=b.getBoundingClientRect();pp.style.left=Math.max(8,Math.min(innerWidth-pp.offsetWidth-8,r.left))+'px';pp.style.top=Math.max(8,Math.min(innerHeight-pp.offsetHeight-8,r.bottom+4))+'px';}return;}saveSel();applyFmt(b.dataset.f);};
   bar.onchange=e=>{const t=e.target;if(t.dataset&&t.dataset.f==='z'&&!done){applyFmt('z',t.value);}};
   place();
 }
