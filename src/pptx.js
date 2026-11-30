@@ -39,6 +39,9 @@ function pptAnn(pptx,sl,o,k,pt){
       if(hasBg)opt.fill={color:hex6(o.bg),transparency:Math.round((1-o.bgA)*100)};
       if(boxed)opt.line={color:hex6(o.boxC||'#F97316'),width:Math.max(.25,o.boxW*pt)};
       if(opt.shape===ST.roundRect)opt.rectRadius=rr*k;
+      if(o.runs&&o.runs.length){const arr=[];const mk=(r,t,br)=>{const e=runEff(o,r),op={fontFace:opt.fontFace,fontSize:Math.max(6,Math.round(e.z*pt*2)/2),color:hex6(e.c),bold:!!e.b,italic:!!e.i,underline:e.u?{style:'sng'}:undefined,strike:e.s?'sngStrike':undefined};if(e.bg)op.highlight=hex6(e.bg);if(br)op.breakLine=true;return {text:t,options:op};};
+        for(const r of o.runs){const ps=String(r.t).split('\n');ps.forEach((t,i)=>{const br=i<ps.length-1;if(t||br)arr.push(mk(r,t,br));});}
+        sl.addText(arr,opt);return;}
       sl.addText(String(o.text||''),opt);return;}
     case 'pen':{
       const pts=[];for(const p of o.pts){const q=pts[pts.length-1];if(!q||Math.hypot(p[0]-q[0],p[1]-q[1])>=1.5)pts.push(p);}
