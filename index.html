@@ -1563,7 +1563,7 @@ function endDrag(e){
   if(d.kind==='text'){startText(d.start);return;}
   if(d.kind==='marquee'){
     const m=marq;marq=null;
-    if(m&&(m.w>3||m.h>3)){const ids=s.objects.filter(o=>{if(o.locked)return false;const b=rbox(o);return b.x<m.x+m.w&&b.x+b.w>m.x&&b.y<m.y+m.h&&b.y+b.h>m.y;}).map(o=>o.id);setSel(d.base.concat(ids));}
+    if(m&&(m.w>3||m.h>3)){const inM=o=>{const b=rbox(o);return b.x>=m.x-.5&&b.y>=m.y-.5&&b.x+b.w<=m.x+m.w+.5&&b.y+b.h<=m.y+m.h+.5;};const ids=s.objects.filter(o=>!o.locked&&inM(o)&&(!o.gid||s.objects.filter(q=>q.gid===o.gid).every(inM))).map(o=>o.id);setSel(d.base.concat(ids));}
     renderUI();renderInspector();return;
   }
   if(d.kind==='move'){if(!d.moved)undo.pop();renderStage();return;}
