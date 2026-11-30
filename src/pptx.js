@@ -35,7 +35,7 @@ function pptAnn(pptx,sl,o,k,pt){
       sl.addText(String(o.n),opt);return;}
     case 'text':{
       const m=textMetrics(o),boxed=o.boxW>0,hasBg=o.bgA>0,rr=Math.min(o.boxR!=null?o.boxR:o.size*.2,m.h/2,m.w/2);
-      const opt={shape:(hasBg||boxed)&&rr>1?ST.roundRect:ST.rect,x:o.x*k,y:o.y*k,w:m.w*k,h:m.h*k,rotate:o.rot||0,fontFace:PPT_FONT[o.font]||PPT_FONT.sans,fontSize:Math.max(6,Math.round(o.size*pt*2)/2),color:hex6(o.color),bold:!!o.bold,italic:!!o.italic,underline:o.underline?{style:'sng'}:undefined,strike:o.strike?'sngStrike':undefined,align:o.align||'left',valign:'middle',margin:[m.pad*pt,m.pad*pt,m.vp*pt,m.vp*pt],lineSpacingMultiple:Math.max(.8,(o.lh||1.25)/1.2),fit:'none',wrap:false};
+      const opt={shape:(hasBg||boxed)&&rr>1?ST.roundRect:ST.rect,x:o.x*k,y:o.y*k,w:m.w*k,h:m.h*k,rotate:o.rot||0,fontFace:PPT_FONT[o.font]||PPT_FONT.sans,fontSize:Math.max(6,Math.round(o.size*pt*2)/2),color:hex6(o.color),bold:!!o.bold,italic:!!o.italic,underline:o.underline?{style:'sng'}:undefined,strike:o.strike?'sngStrike':undefined,align:o.align||'left',valign:'middle',margin:[m.pad*pt,m.pad*pt,m.vp*pt,m.vp*pt],lineSpacingMultiple:Math.max(.8,(o.lh||1.25)/1.2),fit:'none',wrap:o.fw>0};
       if(hasBg)opt.fill={color:hex6(o.bg),transparency:Math.round((1-o.bgA)*100)};
       if(boxed)opt.line={color:hex6(o.boxC||'#F97316'),width:Math.max(.25,o.boxW*pt)};
       if(opt.shape===ST.roundRect)opt.rectRadius=rr*k;

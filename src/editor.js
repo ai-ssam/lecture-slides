@@ -26,7 +26,7 @@ const DEF={
   line:{stroke:'#2563EB',sw:5,dash:0},
   img:{bw:0,bc:'#111111',radius:0,shadow:0,opacity:1,flip:0},
   num:{shape:'circle',fill:'#EA580C',stroke:'#FFFFFF',sw:2,color:'#FFFFFF',size:44},
-  text:{color:'#1C2026',size:28,bg:'#FFE066',bgA:0.9,bold:1,italic:0,underline:0,strike:0,align:'left',lh:1.25,font:'sans',outline:0,outlineC:'#FFFFFF',shadow:0,boxW:0,boxC:'#F97316',boxR:12,boxPad:4},
+  text:{color:'#000000',size:28,bg:'#FFE066',bgA:0,bold:1,italic:0,underline:0,strike:0,align:'left',lh:1.25,font:'sans',outline:0,outlineC:'#FFFFFF',shadow:0,boxW:0,boxC:'#F97316',boxR:12,boxPad:4},
   mosaic:{shape:'rect',mode:'pixel',strength:14,color:'#000000'},
   pen:{stroke:'#E23B2E',sw:5,alpha:1}
 };
@@ -124,7 +124,11 @@ function markDirty(){dirty=true;$('#dirty').textContent='● 변경됨';clearTim
 function ptsBox(pts,pad){pad=pad||0;let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;for(const p of pts){x1=Math.min(x1,p[0]);y1=Math.min(y1,p[1]);x2=Math.max(x2,p[0]);y2=Math.max(y2,p[1]);}if(x1>x2)return {x:0,y:0,w:0,h:0};return {x:x1-pad,y:y1-pad,w:x2-x1+pad*2,h:y2-y1+pad*2};}
 const FONTS={sans:FONT,serif:'"Batang","Noto Serif KR","Nanum Myeongjo","Times New Roman",serif',mono:'"D2Coding","Consolas","Courier New",monospace'};
 const fontOf=o=>FONTS[o.font]||FONT;
-function textMetrics(o){const lines=String(o.text||'').split('\n');mctx.font=(o.italic?'italic ':'')+(o.bold?700:400)+' '+o.size+'px '+fontOf(o);let w=0;for(const l of lines)w=Math.max(w,mctx.measureText(l).width);const ex=(o.boxPad||0),pad=o.size*0.3+ex,vp=o.size*0.2+ex,lh=o.size*(o.lh||1.25);return {w:Math.max(o.size,w)+pad*2,h:lines.length*lh+vp*2,pad,vp,lh,lines};}
+function wrapLines(o,aw){const out=[];for(const para of String(o.text||'').split('\n')){if(!para){out.push('');continue;}let cur='';for(const tk of para.match(/\S+\s*|\s+/g)||[para]){if(mctx.measureText((cur+tk).trimEnd()).width<=aw){cur+=tk;continue;}if(cur){out.push(cur.trimEnd());cur='';}let t2=tk;while(mctx.measureText(t2.trimEnd()).width>aw&&t2.length>1){let n=t2.length-1;while(n>1&&mctx.measureText(t2.slice(0,n)).width>aw)n--;out.push(t2.slice(0,n));t2=t2.slice(n);}cur=t2;}out.push(cur.trimEnd());}return out;}
+function textMetrics(o){mctx.font=(o.italic?'italic ':'')+(o.bold?700:400)+' '+o.size+'px '+fontOf(o);const ex=(o.boxPad||0),pad=o.size*0.3+ex,vp=o.size*0.2+ex,lh=o.size*(o.lh||1.25);let lines,w;
+  if(o.fw>0){w=o.fw;lines=wrapLines(o,Math.max(o.size,w-pad*2));}
+  else{lines=String(o.text||'').split('\n');let mw=0;for(const l of lines)mw=Math.max(mw,mctx.measureText(l).width);w=Math.max(o.size,mw)+pad*2;}
+  const h=o.fh>0?o.fh:lines.length*lh+vp*2;return {w,h,pad,vp,lh,lines};}
 function bbox(o){
   switch(o.t){
     case 'rect':case 'ellipse':case 'img':return {x:o.x,y:o.y,w:o.w,h:o.h};
@@ -577,6 +581,14 @@ let myDeco=(()=>{try{const v=JSON.parse(lsGet('ls.decos')||'null');if(v&&Array.i
 function saveDecos(){lsSet('ls.decos',JSON.stringify(myDeco));}
 let detOpen=lsGet('ls.det')==='1',algOpen=lsGet('ls.alg')==='1';
 function contrastOf(hex){const m=/^#?([0-9a-f]{6})$/i.exec(hex||'');if(!m)return '#FFFFFF';const n=parseInt(m[1],16),r=n>>16,g=(n>>8)&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>150?'#111111':'#FFFFFF';}
+function rgba(hex,a){const m=/^#?([0-9a-f]{6})$/i.exec(hex||'');if(!m)return 'transparent';const n=parseInt(m[1],16);return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')';}
+function chipCss(st,kind){if(kind!=='text')return '';const d=DEF.text,g=k=>st[k]!=null?st[k]:d[k],sz=Math.max(12,Math.min(17,g('size')*0.5));
+  let c='color:'+g('color')+';font-weight:'+(g('bold')?700:400)+';font-size:'+sz+'px;';
+  if(g('bgA')>0)c+='background:'+rgba(g('bg'),g('bgA'))+';';
+  if(g('boxW')>0)c+='border:'+Math.max(1,Math.min(3,g('boxW')*0.6))+'px solid '+(g('boxC')||'#F97316')+';border-radius:'+Math.min(10,g('boxR')*0.6)+'px;';
+  if(g('outline')>0)c+='-webkit-text-stroke:1px '+(g('outlineC')||'#fff')+';paint-order:stroke fill;';
+  if(g('shadow'))c+='text-shadow:1px 1px 2px rgba(0,0,0,.5);';
+  return c;}
 function decoRow(kind,src){
   const g=k=>src[k]!=null?src[k]:DEF[kind][k],B=(id,on,inner,tip)=>'<button type="button" data-dec="'+id+'" class="'+(on?'on':'')+'" title="'+tip+'">'+inner+'</button>';
   let h='<span class="rl">효과</span><div class="tglrow decrow">';
@@ -590,8 +602,8 @@ function decoRow(kind,src){
   }
   h+='</div>';
   const bi=DECO_BUILTIN[kind],my=myDeco[kind];
-  h+='<div class="chips">'+bi.map((d,i)=>'<button type="button" class="chip" data-dapply="b'+i+'" title="기본 세트">'+esc(d.name)+'</button>').join('')
-    +my.map((d,i)=>'<span class="chip my"><button type="button" data-dapply="m'+i+'" title="내 꾸미기 적용">'+esc(d.name)+'</button><button type="button" class="cx" data-dren="'+i+'" title="이름 바꾸기">✎</button><button type="button" class="cx" data-ddel="'+i+'" title="삭제">×</button></span>').join('')
+  h+='<div class="chips">'+bi.map((d,i)=>'<button type="button" class="chip" data-dapply="b'+i+'" title="기본 세트" style="'+chipCss(d.style,kind)+'">'+esc(d.name)+'</button>').join('')
+    +my.map((d,i)=>'<span class="chip my"><button type="button" data-dapply="m'+i+'" title="내 꾸미기 적용" style="'+chipCss(d.style,kind)+'">'+esc(d.name)+'</button><button type="button" class="cx" data-dren="'+i+'" title="이름 바꾸기">✎</button><button type="button" class="cx" data-ddel="'+i+'" title="삭제">×</button></span>').join('')
     +'<button type="button" class="chip add" data-dsave="1" title="지금 선택한 꾸미기를 이름 붙여 저장">＋ 내 꾸미기 저장</button></div>';
   return h;
 }
@@ -967,7 +979,7 @@ function frameHandles(fr){
   const b=fr.box,cx=b.x+b.w/2,cy=b.y+b.h/2;let hs=[];
   if(fr.single&&fr.single.t==='arrow')hs=handlesOf(fr.single);
   else if(isNumSel(fr))hs=boxHandles(b).filter(h=>h.n.length===2).map(h=>{const q=rotP(h.x,h.y,cx,cy,fr.rot);return {n:h.n,x:q.x,y:q.y};});
-  else if(!fr.single||isBoxy(fr.single)){const cm=cropId&&fr.single&&fr.single.id===cropId,o=cm?(TOUCH?15:10)/view.s:0;hs=boxHandles(b).map(h=>{const ox=h.n.includes('w')?-o:h.n.includes('e')?o:0,oy=h.n.includes('n')?-o:h.n.includes('s')?o:0,q=rotP(h.x+ox,h.y+oy,cx,cy,fr.rot);return {n:h.n,x:q.x,y:q.y};});}
+  else if(!fr.single||isBoxy(fr.single)||fr.single.t==='text'){const cm=cropId&&fr.single&&fr.single.id===cropId,o=cm?(TOUCH?15:10)/view.s:0;hs=boxHandles(b).map(h=>{const ox=h.n.includes('w')?-o:h.n.includes('e')?o:0,oy=h.n.includes('n')?-o:h.n.includes('s')?o:0,q=rotP(h.x+ox,h.y+oy,cx,cy,fr.rot);return {n:h.n,x:q.x,y:q.y};});}
   if(rotatable(fr.list)&&!(cropId&&fr.single&&fr.single.id===cropId)){const q=rotP(cx,b.y-34/view.s,cx,cy,fr.rot);hs.push({n:'rot',x:q.x,y:q.y});}
   return hs;
 }
@@ -1102,10 +1114,11 @@ function resizeObj(o,d,p,shift){
   const rot=(og.rot||0)*Math.PI/180,cs=Math.cos(rot),sn=Math.sin(rot),dx=p.x-d.start.x,dy=p.y-d.start.y;
   const dxl=dx*cs+dy*sn,dyl=-dx*sn+dy*cs;
   if(o.t==='num'){const sz=og.size,nb={x:og.x-sz/2,y:og.y-sz/2,w:sz,h:sz},nb1=boxResize(nb,d.h,dxl,dyl,true),nc0={x:og.x,y:og.y},noff={x:nb1.x+nb1.w/2-nc0.x,y:nb1.y+nb1.h/2-nc0.y};o.size=Math.max(14,Math.round(nb1.w));o.x=nc0.x+noff.x*cs-noff.y*sn;o.y=nc0.y+noff.x*sn+noff.y*cs;return;}
-  const b0={x:og.x,y:og.y,w:og.w,h:og.h};
-  const b1=boxResize(b0,d.h,dxl,dyl,(o.t==='img')!==shift);
+  const b0=og.t==='text'?bbox(og):{x:og.x,y:og.y,w:og.w,h:og.h};
+  const b1=boxResize(b0,d.h,dxl,dyl,og.t==='text'?false:(o.t==='img')!==shift);
   const c0={x:b0.x+b0.w/2,y:b0.y+b0.h/2},off={x:b1.x+b1.w/2-c0.x,y:b1.y+b1.h/2-c0.y};
   const cw={x:c0.x+off.x*cs-off.y*sn,y:c0.y+off.x*sn+off.y*cs};
+  if(o.t==='text'){const mn=o.size*1.2;o.fw=Math.max(mn,b1.w);o.fh=Math.max(mn,b1.h);o.x=cw.x-b1.w/2;o.y=cw.y-b1.h/2;return;}
   o.w=b1.w;o.h=b1.h;o.x=cw.x-b1.w/2;o.y=cw.y-b1.h/2;
 }
 box.addEventListener('dblclick',e=>{
@@ -1120,7 +1133,7 @@ function startText(p){
 }
 function openTextEditor(o,isNew){
   const m=textMetrics(o);const ta=document.createElement('textarea');ta.className='te';
-  ta.value=o.text;ta.style.cssText='left:'+o.x+'px;top:'+o.y+'px;font-size:'+o.size+'px;font-weight:'+(o.bold?700:400)+';font-style:'+(o.italic?'italic':'normal')+';text-align:'+(o.align||'left')+';line-height:'+(o.lh||1.25)+';font-family:'+fontOf(o)+';min-width:'+Math.max(160,m.w)+'px;width:'+Math.max(160,m.w+20)+'px;height:'+Math.max(m.h,o.size*1.6)+'px;padding:'+(o.size*0.2)+'px '+(o.size*0.3)+'px;transform-origin:0 0;';
+  ta.value=o.text;ta.style.cssText='left:'+o.x+'px;top:'+o.y+'px;font-size:'+o.size+'px;font-weight:'+(o.bold?700:400)+';font-style:'+(o.italic?'italic':'normal')+';text-align:'+(o.align||'left')+';line-height:'+(o.lh||1.25)+';font-family:'+fontOf(o)+';min-width:'+(o.fw>0?o.fw:Math.max(160,m.w))+'px;width:'+(o.fw>0?o.fw:Math.max(160,m.w+20))+'px;height:'+Math.max(m.h,o.size*1.6)+'px;padding:'+(o.size*0.2)+'px '+(o.size*0.3)+'px;transform-origin:0 0;';
   box.appendChild(ta);ta.focus();ta.select();
   let done=false;
   const fit=()=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+4+'px';};
@@ -1186,6 +1199,7 @@ document.addEventListener('cut',e=>{
   clipObj=l.map(cloneObj);clipCut=true;e.clipboardData.setData('text/plain',CLIP_MARK);e.preventDefault();
   const n=l.length;deleteSel();toast('잘라냈어요 · '+n+'개 · Ctrl+V 로 붙여넣기');
 });
+let pasteTxtN=0;
 document.addEventListener('paste',async e=>{
   if(IS_AUD||pres)return;
   const t=e.target;if(t&&(t.tagName==='INPUT'&&t.type==='text'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
@@ -1195,6 +1209,7 @@ document.addEventListener('paste',async e=>{
   const img=items.find(i=>i.type.startsWith('image/'));
   if(img){e.preventDefault();await addImageFiles([img.getAsFile()]);return;}
   if(/^\s*(<!doctype html|<html)/i.test(txt)){e.preventDefault();openImportDialog(txt,'붙여넣은 HTML');return;}
+  if(txt.trim()&&txt.indexOf(CLIP_MARK)<0&&!(curSlide().type==='html'&&false)){e.preventDefault();snap();const o=makeObj('text',{x:0,y:0,text:txt.replace(/\r\n?/g,'\n').replace(/\s+$/,'')});let m=textMetrics(o);if(m.w>W*.8){o.fw=W*.8;m=textMetrics(o);}const k=(pasteTxtN++)%6*24;o.x=Math.max(10,(W-m.w)/2+k);o.y=Math.max(10,Math.min(H-m.h-10,H*.2+k));curSlide().objects.push(o);setTool('select');setSel([o.id]);renderStage();renderInspector();markDirty();return;}
   if(clipObj&&clipObj.length){e.preventDefault();snap();const ns=dupObjs(clipObj,24,24);clipObj=ns.map(cloneObj);curSlide().objects.push(...ns);setSel(ns.map(o=>o.id));renderStage();renderInspector();}
 });
 window.addEventListener('dragover',e=>e.preventDefault());
