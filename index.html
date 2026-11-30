@@ -284,9 +284,10 @@ body.mm #viewport{background:#D9CFF0}
     <span class="logo">강의슬라이드</span>
     <input id="title" value="제목 없는 강의" title="프로젝트 이름">
     <span class="grp"><button id="bNew">새로 만들기</button></span>
-    <span class="grp split" style="position:relative"><button id="bOpen" title="파일에서 열기">열기</button><button class="dd-t" data-dd="mOpen" title="더 보기">▾</button><div class="ddm" id="mOpen" hidden><button id="bOpenFolder">📁 동기화 폴더의 프로젝트…</button><div class="rsep"></div><button id="bImg">🖼 이미지 삽입…</button><button id="bHtml">HTML 가져오기…</button><button id="bPdf">PDF 가져오기…</button><div class="rsep"></div><div id="recBox"><div class="ddh" id="recH">최근 항목</div><div id="recList"></div><div class="rsep"></div><button id="recClear" hidden>목록 비우기</button></div></div></span>
+    <span class="grp split" style="position:relative"><button id="bOpen" title="파일에서 열기">열기</button><button class="dd-t" data-dd="mOpen" title="더 보기">▾</button><div class="ddm" id="mOpen" hidden><button id="bOpenFolder">📁 동기화 폴더의 프로젝트…</button><div class="rsep"></div><button id="bHtml">HTML 가져오기…</button><button id="bPdf">PDF 가져오기…</button><div class="rsep"></div><div id="recBox"><div class="ddh" id="recH">최근 항목</div><div id="recList"></div><div class="rsep"></div><button id="recClear" hidden>목록 비우기</button></div></div></span>
     <span class="grp split" style="position:relative"><button id="bSave" class="pri" title="Ctrl+S · 편집용 원본(.lecture) 저장">💾 저장</button><button class="dd-t pri" data-dd="mSave" title="더 보기">▾</button><div class="ddm" id="mSave" hidden><button id="bSaveAs" title="Ctrl+Shift+S">다른 이름으로 저장…</button><button id="bFolder" title="Google Drive·OneDrive·Dropbox 동기화 폴더 연결">📁 동기화 폴더 설정…</button><div class="rsep"></div><div class="ddh">완성본으로 내보내기</div><button id="bPng">PNG 이미지로 저장</button><button id="bPrint" title="Ctrl+P">PDF로 저장 / 인쇄…</button><button id="bPptx">PowerPoint(.pptx)로 저장</button></div></span>
     <span class="sep"></span>
+    <span class="grp"><button id="bImg" title="이미지 파일을 현재 슬라이드에 삽입">🖼 이미지 삽입</button></span>
     <span class="grp split" style="position:relative"><button id="bCap" title="다른 창이나 화면의 영역을 캡처">📷 캡처</button><button class="dd-t" data-dd="mCap" id="bCapDd" title="이미지를 넣는 위치">▾</button><div class="ddm" id="mCap" hidden><div class="ddh">이미지 넣는 위치</div><button id="pmNew"></button><button id="pmHere"></button></div></span>
     <span class="sep"></span>
     <span class="sp"></span>
@@ -954,6 +955,8 @@ function cropGhost(){
   const ix=cl*Fw,iy=c.t*Fh;
   g.style.cssText='display:block;left:'+fx+'px;top:'+fy+'px;width:'+Fw+'px;height:'+Fh+'px;transform-origin:'+(co.x+co.w/2-fx)+'px '+(co.y+co.h/2-fy)+'px;transform:rotate('+(co.rot||0)+'deg);clip-path:path(evenodd,"M0 0H'+Fw+'V'+Fh+'H0Z M'+ix+' '+iy+'h'+co.w+'v'+co.h+'h-'+co.w+'Z")';
   im.style.transform=co.flip?'scaleX(-1)':'';
+  const bar=$('#cropBar'),vp=$('#viewport');if(bar&&vp){const r=box.getBoundingClientRect(),v=vp.getBoundingClientRect(),k=r.width/W,bw=bar.offsetWidth||160,bh=bar.offsetHeight||30;
+    const px=clamp(r.left+(co.x+co.w/2)*k-v.left,bw/2+6,v.width-bw/2-6),py=clamp(r.top+(co.y+co.h/2)*k-v.top,bh/2+6,v.height-bh/2-6);bar.style.left=px+'px';bar.style.top=py+'px';}
 }
 function renderUI(){
   if(cropId){const co=findObj(cropId);if(!co||selIds().join()!==cropId)cropId=null;}
@@ -973,6 +976,7 @@ function renderUI(){
     const hs=11*TK/view.s,b=fr.box,cx=b.x+b.w/2,cy=b.y+b.h/2;
     if(fr.list.length>1)for(const q of fr.list){const qb=rbox(q);h+='<rect x="'+qb.x+'" y="'+qb.y+'" width="'+qb.w+'" height="'+qb.h+'" fill="rgba(37,99,235,.08)" stroke="#2563EB" stroke-width="2" vector-effect="non-scaling-stroke"/>';}
     h+='<rect x="'+b.x+'" y="'+b.y+'" width="'+b.w+'" height="'+b.h+'" fill="none" stroke="'+(fr.locked?'#F59E0B':'#2563EB')+'" stroke-width="1.5" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"'+(fr.rot?' transform="rotate('+fr.rot+' '+cx+' '+cy+')"':'')+'/>';
+    if(fr.list.length>1&&!fr.locked)for(const q of fr.list){if(q.locked)continue;const ih=hs*.72;for(const hd of frameHandles(indFrame(q))){if(hd.n==='rot')continue;h+='<rect x="'+(hd.x-ih/2)+'" y="'+(hd.y-ih/2)+'" width="'+ih+'" height="'+ih+'" fill="#fff" stroke="#2563EB" stroke-width="1.5" vector-effect="non-scaling-stroke"/>';}}
     for(const hd of frameHandles(fr)){
       if(hd.n==='rot'){const t=rotP(cx,b.y,cx,cy,fr.rot);h+='<line x1="'+t.x+'" y1="'+t.y+'" x2="'+hd.x+'" y2="'+hd.y+'" stroke="#2563EB" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle cx="'+hd.x+'" cy="'+hd.y+'" r="'+(hs*0.62)+'" fill="#fff" stroke="#2563EB" stroke-width="1.5" vector-effect="non-scaling-stroke"/>';}
       else if(cropId&&fr.single&&fr.single.id===cropId){
@@ -1446,16 +1450,22 @@ function frameHandles(fr){
   const b=fr.box,cx=b.x+b.w/2,cy=b.y+b.h/2;let hs=[];
   if(fr.single&&fr.single.t==='arrow')hs=handlesOf(fr.single);
   else if(isNumSel(fr))hs=boxHandles(b).filter(h=>h.n.length===2).map(h=>{const q=rotP(h.x,h.y,cx,cy,fr.rot);return {n:h.n,x:q.x,y:q.y};});
-  else if(!fr.single||isBoxy(fr.single))hs=boxHandles(b).map(h=>{const q=rotP(h.x,h.y,cx,cy,fr.rot);return {n:h.n,x:q.x,y:q.y};});
+  else if(!fr.single||isBoxy(fr.single)){const cm=cropId&&fr.single&&fr.single.id===cropId,o=cm?(TOUCH?15:10)/view.s:0;hs=boxHandles(b).map(h=>{const ox=h.n.includes('w')?-o:h.n.includes('e')?o:0,oy=h.n.includes('n')?-o:h.n.includes('s')?o:0,q=rotP(h.x+ox,h.y+oy,cx,cy,fr.rot);return {n:h.n,x:q.x,y:q.y};});}
   if(rotatable(fr.list)&&!(cropId&&fr.single&&fr.single.id===cropId)){const q=rotP(cx,b.y-34/view.s,cx,cy,fr.rot);hs.push({n:'rot',x:q.x,y:q.y});}
   return hs;
 }
-function handleAt(fr,p){const hs=12*TK/view.s;for(const hd of frameHandles(fr))if(Math.abs(hd.x-p.x)<=hs&&Math.abs(hd.y-p.y)<=hs)return hd;return null;}
+function indFrame(o){return {single:o,box:bbox(o),rot:o.rot||0,list:[o],locked:false};}
+function handleAt(fr,p){
+  const cm=cropId&&fr.single&&fr.single.id===cropId,hs=(cm?8:12)*TK/view.s;
+  for(const hd of frameHandles(fr))if(Math.abs(hd.x-p.x)<=hs&&Math.abs(hd.y-p.y)<=hs)return hd;
+  if(fr.list.length>1&&!fr.locked){const h2=9*TK/view.s;for(const o of fr.list){if(o.locked)continue;for(const hd of frameHandles(indFrame(o))){if(hd.n==='rot')continue;if(Math.abs(hd.x-p.x)<=h2&&Math.abs(hd.y-p.y)<=h2)return {...hd,obj:o};}}}
+  return null;
+}
 const ROT_SVG="<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M12 4a8 8 0 1 0 7.5 5.2' fill='none' stroke='white' stroke-width='4.5' stroke-linecap='round'/><path d='M12 4a8 8 0 1 0 7.5 5.2' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/><path d='M21 2.5v8h-8z' fill='black' stroke='white' stroke-width='1.2'/></svg>";
 const ROT_CURSOR='url("data:image/svg+xml,'+encodeURIComponent(ROT_SVG)+'") 12 12, grab';
 const BASE_ANG={e:0,se:45,s:90,sw:135,w:180,nw:225,n:270,ne:315},CUR4=['ew-resize','nwse-resize','ns-resize','nesw-resize'];
-const CROP_PATHS={nw:'M8 24V8h16',ne:'M20 24V8H4',sw:'M8 4v16h16',se:'M20 4v16H4',n:'M5 7h18M14 7v16',s:'M5 21h18M14 21V5',w:'M7 5v18M7 14h16',e:'M21 5v18M21 14H5'};
-const CROP_HOT={nw:'8 8',ne:'20 8',sw:'8 20',se:'20 20',n:'14 7',s:'14 21',w:'7 14',e:'21 14'},cropCurCache={};
+const CROP_PATHS={nw:'M8 24V8h16',ne:'M20 24V8H4',sw:'M8 4v16h16',se:'M20 4v16H4',w:'M5 7h18M14 7v16',e:'M5 21h18M14 21V5',n:'M7 5v18M7 14h16',s:'M21 5v18M21 14H5'};
+const CROP_HOT={nw:'8 8',ne:'20 8',sw:'8 20',se:'20 20',w:'14 7',e:'14 21',n:'7 14',s:'21 14'},cropCurCache={};
 function cropCursor(n){
   if(cropCurCache[n])return cropCurCache[n];const d=CROP_PATHS[n];if(!d)return 'crosshair';
   const svg="<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><path d='"+d+"' fill='none' stroke='#fff' stroke-width='6' stroke-linecap='square' stroke-linejoin='miter'/><path d='"+d+"' fill='none' stroke='#111827' stroke-width='3' stroke-linecap='square' stroke-linejoin='miter'/></svg>";
@@ -1472,7 +1482,7 @@ function updateCursor(e){
   if(spaceDown){box.style.cursor='grab';return;}
   if(tool==='select'&&!editText){
     const p=pt(e),fr=selFrame(),hd=fr&&handleAt(fr,p);
-    if(hd)c=cursorFor(hd.n,fr.rot);
+    if(hd)c=cursorFor(hd.n,hd.obj?(hd.obj.rot||0):fr.rot);
     else if(hitTest(curSlide().objects,p.x,p.y,8*TK/view.s+2))c='move';
   }
   box.style.cursor=c;
@@ -1486,6 +1496,7 @@ box.addEventListener('pointerdown',e=>{
       snap();box.style.cursor=ROT_CURSOR;const c={x:fr.box.x+fr.box.w/2,y:fr.box.y+fr.box.h/2};
       drag={kind:'rotate',c,a0:Math.atan2(p.y-c.y,p.x-c.x),origs:fr.list.map(cloneObj),single:!!fr.single};return;
     }
+    if(hd&&hd.obj){snap();box.style.cursor=cursorFor(hd.n,hd.obj.rot||0);drag={kind:'resize',h:hd.n,orig:cloneObj(hd.obj),id:hd.obj.id,start:p};return;}
     if(hd){
       snap();box.style.cursor=cursorFor(hd.n,fr.rot);
       if(fr.single)drag={kind:(cropId&&fr.single.id===cropId?'crop':'resize'),h:hd.n,orig:cloneObj(fr.single),id:fr.single.id,start:p};
@@ -1644,18 +1655,26 @@ async function addImage(dataURL){
 }
 async function addImageFiles(files){for(const f of files){if(f.type.startsWith('image/'))await addImage(await readFileURL(f));}}
 const CLIP_MARK='lecture-slides:objects';
-document.addEventListener('copy',e=>{
+document.addEventListener('copy',e=>{clipCut=false;
   if(IS_AUD||pres)return;const t=e.target;if(t&&(t.tagName==='INPUT'&&t.type==='text'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
   if(String(window.getSelection&&window.getSelection()||'').length)return;
   const l=selList();if(!l.length)return;
   clipObj=l.map(cloneObj);e.clipboardData.setData('text/plain',CLIP_MARK);e.preventDefault();toast('복사했어요 · '+l.length+'개 · Ctrl+V 로 붙여넣기');
+});
+let clipCut=false;
+document.addEventListener('cut',e=>{
+  if(IS_AUD||pres)return;const t=e.target;if(t&&(t.tagName==='INPUT'&&t.type==='text'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+  if(String(window.getSelection&&window.getSelection()||'').length)return;
+  const l=selList();if(!l.length)return;
+  clipObj=l.map(cloneObj);clipCut=true;e.clipboardData.setData('text/plain',CLIP_MARK);e.preventDefault();
+  const n=l.length;deleteSel();toast('잘라냈어요 · '+n+'개 · Ctrl+V 로 붙여넣기');
 });
 document.addEventListener('paste',async e=>{
   if(IS_AUD||pres)return;
   const t=e.target;if(t&&(t.tagName==='INPUT'&&t.type==='text'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
   const items=[...(e.clipboardData&&e.clipboardData.items||[])];
   const txt=e.clipboardData&&e.clipboardData.getData('text/plain')||'';
-  if(clipObj&&clipObj.length&&txt.indexOf(CLIP_MARK)>=0){e.preventDefault();snap();const ns=dupObjs(clipObj,24,24);clipObj=ns.map(cloneObj);curSlide().objects.push(...ns);setSel(ns.map(o=>o.id));renderStage();renderInspector();return;}
+  if(clipObj&&clipObj.length&&txt.indexOf(CLIP_MARK)>=0){e.preventDefault();snap();const d=clipCut?0:24;clipCut=false;const ns=dupObjs(clipObj,d,d);clipObj=ns.map(cloneObj);curSlide().objects.push(...ns);setSel(ns.map(o=>o.id));if(typeof renumber==='function'&&autoRenum&&ns.some(o=>numVal(o)!=null))renumber();renderStage();renderInspector();return;}
   const img=items.find(i=>i.type.startsWith('image/'));
   if(img){e.preventDefault();await addImageFiles([img.getAsFile()]);return;}
   if(/^\s*(<!doctype html|<html)/i.test(txt)){e.preventDefault();openImportDialog(txt,'붙여넣은 HTML');return;}
@@ -2463,7 +2482,7 @@ function showHelp(){
   +'<tr><th>배치</th><td><kbd>]</kbd>/<kbd>[</kbd> 한 단계 앞/뒤 · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>/<kbd>[</kbd> 맨 앞/맨 뒤 · <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>/<kbd>V</kbd> 스타일 복사/붙여넣기 · <kbd>Alt</kbd>+클릭 잠긴 도형 선택 · 드래그 중 <kbd>Alt</kbd> 스냅 잠시 끄기</td></tr>'
   +'<tr><th>화면</th><td><kbd>Ctrl</kbd>+휠 또는 <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd> 확대·축소 · <kbd>Ctrl</kbd>+<kbd>0</kbd> 맞춤 · <kbd>Ctrl</kbd>+<kbd>1</kbd> 실제 크기(100%) · 아래쪽 %칸에 숫자 직접 입력 · <kbd>Space</kbd>+드래그 또는 휠 버튼 드래그로 이동</td></tr>'
   +'<tr><th>꾸미기</th><td>글자/이미지를 고르면 오른쪽에 <b>아이콘 버튼</b>(그림자·외곽선·배경띠 / 테두리·둥근 모서리·그림자·반전·반투명)과 <b>기본 세트</b>가 떠요. 「＋ 내 꾸미기 저장」으로 이름 붙여 저장하고, 칩을 누르면 적용 · ✎ 이름 변경 · × 삭제. 세밀한 값은 「자세히」</td></tr>'
-  +'<tr><th>메뉴</th><td><b>저장</b>은 편집용 원본(.lecture)이고, 「저장 ▾」 아래쪽에 완성본(PNG · PDF · PowerPoint) 내보내기가 있어요. 「캡처 ▾」에서 이미지를 새 슬라이드로 넣을지 현재 슬라이드에 얹을지 고르고, 「열기 ▾」에 이미지 삽입·HTML·PDF 가져오기가 있어요. PowerPoint로 저장하면 도형·글자·이미지가 편집 가능한 개체로 들어가고, 모자이크가 있는 슬라이드는 이미지가 한 장으로 합쳐져요</td></tr>'
+  +'<tr><th>메뉴</th><td><b>저장</b>은 편집용 원본(.lecture)이고, 「저장 ▾」 아래쪽에 완성본(PNG · PDF · PowerPoint) 내보내기가 있어요. 「캡처 ▾」에서 이미지를 새 슬라이드로 넣을지 현재 슬라이드에 얹을지 고르고, 「🖼 이미지 삽입」은 이미지 파일을 현재 슬라이드에 넣고, 「열기 ▾」에는 HTML·PDF 가져오기가 있어요. PowerPoint로 저장하면 도형·글자·이미지가 편집 가능한 개체로 들어가고, 모자이크가 있는 슬라이드는 이미지가 한 장으로 합쳐져요</td></tr>'
   +'<tr><th>📁 폴더</th><td>「📁 폴더」에서 Google Drive·OneDrive·Dropbox 동기화 폴더를 연결하면 저장(Ctrl+S)·자동 저장이 그 폴더로 가고 목록에서 바로 열어요. 설정(즐겨찾기·내 꾸미기·화면)도 파일로 내보내고 불러올 수 있어요. 다른 기기에서 파일이 바뀌면 경고해요</td></tr>'
   +'<tr><th>마스터</th><td>오른쪽 패널 「마스터 만들기/편집」 · 글자에 <kbd>{n}</kbd> 쪽번호, <kbd>{total}</kbd> 전체 쪽수 · 이미지 선택 후 「배경으로 만들기」</td></tr>'
   +'<tr><th>슬라이드</th><td><kbd>PageUp</kbd>/<kbd>PageDown</kbd> 이동 · 방향키(선택 없을 때) · <kbd>E</kbd> HTML 글자 편집</td></tr>'
@@ -2494,7 +2513,7 @@ document.addEventListener('keydown',e=>{
   if(ctrl&&(c==='Digit0'||c==='Numpad0')){e.preventDefault();zoomFit();return;}
   if(ctrl&&(c==='Digit1'||c==='Numpad1')){e.preventDefault();zoom100();return;}
   if(ctrl&&e.shiftKey&&(c==='BracketRight'||c==='BracketLeft')){e.preventDefault();doAct(c==='BracketRight'?'front':'back');return;}
-  if(ctrl&&c==='KeyC'){return;}
+  if(ctrl&&(c==='KeyC'||c==='KeyX')){return;}
   if(ctrl&&c==='KeyA'){e.preventDefault();setSel(curSlide().objects.filter(o=>!o.locked).map(o=>o.id));renderUI();renderInspector();return;}
   if(ctrl&&c==='KeyG'){e.preventDefault();doAct(e.shiftKey?'ungrp':'grp');return;}
   if(ctrl&&c==='KeyD'){const l=selList();if(l.length){e.preventDefault();snap();const ns=dupObjs(l,24,24);curSlide().objects.push(...ns);setSel(ns.map(o=>o.id));renderStage();renderInspector();}return;}
