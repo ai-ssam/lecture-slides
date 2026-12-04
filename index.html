@@ -291,8 +291,8 @@ body.mm #viewport{background:#D9CFF0}
     <span class="logo">강의슬라이드</span>
     <input id="title" value="제목 없는 강의" title="프로젝트 이름">
     <span class="grp"><button id="bNew">새로 만들기</button></span>
-    <span class="grp split" style="position:relative"><button id="bOpen" title="파일에서 열기">열기</button><button class="dd-t" data-dd="mOpen" title="더 보기">▾</button><div class="ddm" id="mOpen" hidden><button id="bOpenFolder">📁 동기화 폴더의 프로젝트…</button><div class="rsep"></div><button id="bHtml">HTML 가져오기…</button><button id="bPdf">PDF 가져오기…</button><div class="rsep"></div><div id="recBox"><div class="ddh" id="recH">최근 항목</div><div id="recList"></div><div class="rsep"></div><button id="recClear" hidden>목록 비우기</button></div></div></span>
-    <span class="grp split" style="position:relative"><button id="bSave" class="pri" title="Ctrl+S · 편집용 원본(.lecture) 저장">💾 저장</button><button class="dd-t pri" data-dd="mSave" title="더 보기">▾</button><div class="ddm" id="mSave" hidden><button id="bSaveAs" title="Ctrl+Shift+S">다른 이름으로 저장…</button><button id="bFolder" title="Google Drive·OneDrive·Dropbox 동기화 폴더 연결">📁 동기화 폴더 설정…</button><div class="rsep"></div><div class="ddh">완성본으로 내보내기</div><button id="bPng">PNG 이미지로 저장</button><button id="bPrint" title="Ctrl+P">PDF로 저장 / 인쇄…</button><button id="bPptx">PowerPoint(.pptx)로 저장</button></div></span>
+    <span class="grp split" style="position:relative"><button id="bOpen" title="파일에서 열기">열기</button><button class="dd-t" data-dd="mOpen" title="더 보기">▾</button><div class="ddm" id="mOpen" hidden><button id="bGdOpen">☁ 구글 드라이브에서 열기…</button><button id="bOpenFolder">📁 동기화 폴더의 프로젝트…</button><div class="rsep"></div><button id="bHtml">HTML 가져오기…</button><button id="bPdf">PDF 가져오기…</button><div class="rsep"></div><div id="recBox"><div class="ddh" id="recH">최근 항목</div><div id="recList"></div><div class="rsep"></div><button id="recClear" hidden>목록 비우기</button></div></div></span>
+    <span class="grp split" style="position:relative"><button id="bSave" class="pri" title="Ctrl+S · 편집용 원본(.lecture) 저장">💾 저장</button><button class="dd-t pri" data-dd="mSave" title="더 보기">▾</button><div class="ddm" id="mSave" hidden><button id="bSaveAs" title="Ctrl+Shift+S">다른 이름으로 저장…</button><button id="bGdSave" title="구글 계정으로 로그인해 드라이브에 저장 (웹 주소로 열었을 때)">☁ 구글 드라이브에 저장</button><button id="bFolder" title="Google Drive·OneDrive·Dropbox 동기화 폴더 연결">📁 동기화 폴더 설정…</button><button id="bGdSet">구글 드라이브 설정…</button><div class="rsep"></div><div class="ddh">완성본으로 내보내기</div><button id="bPng">PNG 이미지로 저장</button><button id="bPrint" title="Ctrl+P">PDF로 저장 / 인쇄…</button><button id="bPptx">PowerPoint(.pptx)로 저장</button></div></span>
     <span class="sep"></span>
     <span class="grp"><button id="bImg" title="이미지 파일을 현재 슬라이드에 삽입">🖼 이미지 삽입</button></span>
     <span class="grp split" style="position:relative"><button id="bCap" title="다른 창이나 화면의 영역을 캡처">📷 캡처</button><button class="dd-t" data-dd="mCap" id="bCapDd" title="이미지를 넣는 위치">▾</button><div class="ddm" id="mCap" hidden><div class="ddh">이미지 넣는 위치</div><button id="pmNew"></button><button id="pmHere"></button></div></span>
@@ -1810,12 +1810,12 @@ function usedAssets(){const u=new Set();P.slides.concat(P.masters||[]).forEach(s
 function serialize(){
   const u=usedAssets(),assets={};for(const k of u)if(P.assets[k])assets[k]=P.assets[k];
   const uh=new Set(P.slides.filter(s=>s.type==='html').map(s=>s.htmlId)),htmls={};for(const k of uh)if(P.htmls[k])htmls[k]=P.htmls[k];
-  return JSON.stringify({format:'lecture-slides',version:1,title:P.title,ratio:P.ratio||'16:9',slides:P.slides,masters:P.masters||[],assets,htmls,presets:P.presets,savedAt:new Date().toISOString()},(k,v)=>k[0]==='_'?undefined:v);
+  return JSON.stringify({format:'lecture-slides',version:1,title:P.title,ratio:P.ratio||'16:9',gdId:P.gdId||undefined,slides:P.slides,masters:P.masters||[],assets,htmls,presets:P.presets,savedAt:new Date().toISOString()},(k,v)=>k[0]==='_'?undefined:v);
 }
 function loadProject(d){
   if(!d||d.format!=='lecture-slides')throw new Error('강의슬라이드 파일이 아니에요');
   if(editMaster){editMaster=null;document.body.classList.remove('mm');$('#mbar').hidden=true;}
-  P={title:d.title||'제목 없는 강의',ratio:ratioKey(d.ratio),masters:d.masters||[],slides:d.slides&&d.slides.length?d.slides:[blankSlide()],assets:d.assets||{},htmls:d.htmls||{},presets:d.presets&&d.presets.length?d.presets:(loadPresets()||defPresets())};
+  P={title:d.title||'제목 없는 강의',gdId:d.gdId||null,ratio:ratioKey(d.ratio),masters:d.masters||[],slides:d.slides&&d.slides.length?d.slides:[blankSlide()],assets:d.assets||{},htmls:d.htmls||{},presets:d.presets&&d.presets.length?d.presets:(loadPresets()||defPresets())};
   imgCache.clear();undo=[];redo=[];sel=null;editText=false;dirty=false;$('#dirty').textContent='';
   $('#title').value=P.title;for(const [,t] of thumbEls)t.el.remove();thumbEls.clear();stageEl._ok=0;stageEl._sid=null;applyRatio(P.ratio);
   renderFavs();go(0);P.slides.filter(s=>s.type==='html'&&!s.thumb).forEach(queueThumb);
@@ -1846,6 +1846,7 @@ async function externalChanged(){
   try{const f=await fileHandle.getFile();return f.lastModified!==baseMod?f.lastModified:0;}catch(e){return 0;}
 }
 async function saveProject(as){
+  if(!as&&P.gdId&&!fileHandle)return gdSave();
   const data=serialize();
   try{
     if(window.showSaveFilePicker){
@@ -2760,6 +2761,71 @@ async function openPdfDialog(file){
     closeModal();go(cur);toast('PDF '+news.length+'쪽을 슬라이드로 가져왔어요');
   };
 }
+/* ===================== 구글 드라이브 저장/열기 (OAuth, drive.file 권한) =====================
+   shortcut: 앱이 만든 파일만 다룸(drive.file), 자동 저장 없음 · 다른 사람이 만든 .lecture는 열기 목록에 안 나옴(필요하면 Picker 추가) */
+const GD_SCOPE='https://www.googleapis.com/auth/drive.file',GD_API='https://www.googleapis.com/drive/v3/files',GD_UP='https://www.googleapis.com/upload/drive/v3/files';
+let gdTok=null,gdExp=0,gdMod=0;
+const gdClient=()=>lsGet('ls.gdClient')||'';
+function gdSetup(){
+  const cur=gdClient();
+  const v=prompt('구글 OAuth 클라이언트 ID를 붙여넣으세요.\n(Google Cloud 콘솔 → 사용자 인증 정보 → OAuth 클라이언트 ID(웹 애플리케이션))\n\n승인된 자바스크립트 원본에 이 주소를 등록해야 해요:\n'+location.origin,cur);
+  if(v==null)return false;lsSet('ls.gdClient',v.trim());gdTok=null;return !!v.trim();
+}
+function gdLoadGis(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=res;s.onerror=()=>rej(new Error('구글 로그인 스크립트를 불러오지 못했어요 (인터넷 연결 확인)'));document.head.appendChild(s);});}
+async function gdAuth(){
+  if(gdTok&&Date.now()<gdExp-60000)return gdTok;
+  if(location.protocol==='file:'||location.origin==='null')throw new Error('구글 로그인은 웹 주소(https)로 열었을 때만 돼요. 파일을 더블클릭해서 연 상태에서는 「동기화 폴더」를 쓰세요');
+  if(!gdClient()&&!gdSetup())throw new Error('클라이언트 ID가 필요해요');
+  await gdLoadGis();
+  return new Promise((res,rej)=>{
+    const tc=google.accounts.oauth2.initTokenClient({client_id:gdClient(),scope:GD_SCOPE,callback:r=>{if(r.error)return rej(new Error('로그인 실패: '+(r.error_description||r.error)));gdTok=r.access_token;gdExp=Date.now()+(+r.expires_in||3600)*1000;res(gdTok);},error_callback:e=>rej(new Error('로그인 창이 닫혔어요 ('+(e&&e.type||'취소')+')'))});
+    tc.requestAccessToken();
+  });
+}
+async function gdFetch(url,opt,retry=1){
+  const t=await gdAuth(),r=await fetch(url,{...opt,headers:{...(opt&&opt.headers),Authorization:'Bearer '+t}});
+  if(r.status===401&&retry){gdTok=null;return gdFetch(url,opt,0);}
+  if(!r.ok){let m='';try{m=(await r.json()).error.message;}catch(e){}const e=new Error(m||('드라이브 오류 '+r.status));e.status=r.status;throw e;}
+  return r;
+}
+async function gdSave(){
+  const data=serialize(),name=safeName(P.title)+'.lecture';
+  try{
+    toast('드라이브에 저장 중…');
+    let r=null;
+    if(P.gdId){
+      try{
+        const m=await(await gdFetch(GD_API+'/'+P.gdId+'?fields=modifiedTime')).json();
+        if(gdMod&&Date.parse(m.modifiedTime)!==gdMod&&!confirm('⚠ 드라이브의 이 파일이 다른 곳에서 바뀌었어요.\n지금 저장하면 그쪽 변경이 사라져요.\n\n확인: 덮어쓰기 · 취소: 저장 안 함'))return toast('저장을 취소했어요');
+        await gdFetch(GD_API+'/'+P.gdId+'?fields=id',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+        r=await gdFetch(GD_UP+'/'+P.gdId+'?uploadType=media&fields=id,modifiedTime',{method:'PATCH',headers:{'Content-Type':'application/json'},body:data});
+      }catch(e){if(e.status!==404)throw e;P.gdId=null;}
+    }
+    if(!r){
+      const b='ls'+Date.now(),meta={name,mimeType:'application/json',appProperties:{app:'lecture-slides'}};
+      r=await gdFetch(GD_UP+'?uploadType=multipart&fields=id,modifiedTime',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:'--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+data+'\r\n--'+b+'--'});
+    }
+    const j=await r.json();P.gdId=j.id;gdMod=Date.parse(j.modifiedTime);
+    dirty=false;$('#dirty').textContent='저장됨';setTimeout(()=>{if(!dirty)$('#dirty').textContent='';},2500);
+    toast('구글 드라이브에 저장했어요: '+name);
+  }catch(err){toast('드라이브 저장 실패: '+(err&&err.message||err));}
+}
+async function gdOpenList(){
+  try{
+    const q=encodeURIComponent("trashed=false and appProperties has { key='app' and value='lecture-slides' }");
+    const j=await(await gdFetch(GD_API+'?q='+q+'&orderBy=modifiedTime desc&pageSize=50&fields=files(id,name,modifiedTime)')).json();
+    const fs=j.files||[];
+    const m=modal('<h3>☁ 구글 드라이브에서 열기</h3>'+(fs.length?'<table>'+fs.map(f=>'<tr><td><button class="gdf" data-id="'+esc(f.id)+'" style="border:0;background:none;text-align:left;cursor:pointer;color:var(--ink)">'+esc(f.name.replace(/\.lecture$/,''))+'</button></td><td style="color:var(--mut)">'+esc(new Date(f.modifiedTime).toLocaleString())+'</td></tr>').join('')+'</table>':'<p class="hint">이 프로그램으로 드라이브에 저장한 프로젝트가 아직 없어요.</p>')+'<div class="row"><button id="gdX">닫기</button></div>','gd');
+    m.addEventListener('click',async e=>{
+      if(e.target.id==='gdX'){closeModal();return;}
+      const b=e.target.closest('.gdf');if(!b)return;
+      if(dirty&&!confirm('저장하지 않은 변경이 있어요. 그래도 열까요?'))return;
+      try{const id=b.dataset.id;toast('여는 중…');const text=await(await gdFetch(GD_API+'/'+id+'?alt=media')).text();const meta=await(await gdFetch(GD_API+'/'+id+'?fields=modifiedTime')).json();closeModal();openText(text,null);P.gdId=id;gdMod=Date.parse(meta.modifiedTime);fileHandle=null;}
+      catch(err){toast('열 수 없어요: '+err.message);}
+    });
+  }catch(err){toast('드라이브 오류: '+(err&&err.message||err));}
+}
+$('#bGdSave').onclick=gdSave;$('#bGdOpen').onclick=gdOpenList;$('#bGdSet').onclick=()=>{gdSetup();};
 </script>
 </body>
 </html>

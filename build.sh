@@ -9,7 +9,7 @@ OUT=강의슬라이드.html
   echo '<script id="pdfWorkerSrc" type="text/plain">'; cat vendor/pdf.worker.min.js; echo '</script>'
   echo '<script>'; cat vendor/pptxgen.bundle.js; echo '</script>'
   echo '<script>'
-  cat src/editor.js src/pptx.js src/present.js
+  cat src/editor.js src/pptx.js src/present.js src/gdrive.js
   printf '</script>\n</body>\n</html>\n'
 } > "$OUT"
 cp "$OUT" index.html

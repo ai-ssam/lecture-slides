@@ -1320,12 +1320,12 @@ function usedAssets(){const u=new Set();P.slides.concat(P.masters||[]).forEach(s
 function serialize(){
   const u=usedAssets(),assets={};for(const k of u)if(P.assets[k])assets[k]=P.assets[k];
   const uh=new Set(P.slides.filter(s=>s.type==='html').map(s=>s.htmlId)),htmls={};for(const k of uh)if(P.htmls[k])htmls[k]=P.htmls[k];
-  return JSON.stringify({format:'lecture-slides',version:1,title:P.title,ratio:P.ratio||'16:9',slides:P.slides,masters:P.masters||[],assets,htmls,presets:P.presets,savedAt:new Date().toISOString()},(k,v)=>k[0]==='_'?undefined:v);
+  return JSON.stringify({format:'lecture-slides',version:1,title:P.title,ratio:P.ratio||'16:9',gdId:P.gdId||undefined,slides:P.slides,masters:P.masters||[],assets,htmls,presets:P.presets,savedAt:new Date().toISOString()},(k,v)=>k[0]==='_'?undefined:v);
 }
 function loadProject(d){
   if(!d||d.format!=='lecture-slides')throw new Error('강의슬라이드 파일이 아니에요');
   if(editMaster){editMaster=null;document.body.classList.remove('mm');$('#mbar').hidden=true;}
-  P={title:d.title||'제목 없는 강의',ratio:ratioKey(d.ratio),masters:d.masters||[],slides:d.slides&&d.slides.length?d.slides:[blankSlide()],assets:d.assets||{},htmls:d.htmls||{},presets:d.presets&&d.presets.length?d.presets:(loadPresets()||defPresets())};
+  P={title:d.title||'제목 없는 강의',gdId:d.gdId||null,ratio:ratioKey(d.ratio),masters:d.masters||[],slides:d.slides&&d.slides.length?d.slides:[blankSlide()],assets:d.assets||{},htmls:d.htmls||{},presets:d.presets&&d.presets.length?d.presets:(loadPresets()||defPresets())};
   imgCache.clear();undo=[];redo=[];sel=null;editText=false;dirty=false;$('#dirty').textContent='';
   $('#title').value=P.title;for(const [,t] of thumbEls)t.el.remove();thumbEls.clear();stageEl._ok=0;stageEl._sid=null;applyRatio(P.ratio);
   renderFavs();go(0);P.slides.filter(s=>s.type==='html'&&!s.thumb).forEach(queueThumb);
@@ -1356,6 +1356,7 @@ async function externalChanged(){
   try{const f=await fileHandle.getFile();return f.lastModified!==baseMod?f.lastModified:0;}catch(e){return 0;}
 }
 async function saveProject(as){
+  if(!as&&P.gdId&&!fileHandle)return gdSave();
   const data=serialize();
   try{
     if(window.showSaveFilePicker){
