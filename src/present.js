@@ -329,7 +329,7 @@ function showHelp(){
   +'<tr><th>화면</th><td><kbd>Ctrl</kbd>+휠 또는 <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd> 확대·축소 · <kbd>Ctrl</kbd>+<kbd>0</kbd> 맞춤 · <kbd>Ctrl</kbd>+<kbd>1</kbd> 실제 크기(100%) · 아래쪽 %칸에 숫자 직접 입력 · <kbd>Space</kbd>+드래그 또는 휠 버튼 드래그로 이동</td></tr>'
   +'<tr><th>꾸미기</th><td>글자/이미지를 고르면 오른쪽에 <b>아이콘 버튼</b>(그림자·외곽선·배경띠 / 테두리·둥근 모서리·그림자·반전·반투명)과 <b>기본 세트</b>가 떠요. 「＋ 내 꾸미기 저장」으로 이름 붙여 저장하고, 칩을 누르면 적용 · ✎ 이름 변경 · × 삭제. 세밀한 값은 「자세히」</td></tr>'
   +'<tr><th>메뉴</th><td><b>저장</b>은 편집용 원본(.lecture)이고, 「저장 ▾」 아래쪽에 완성본(PNG · PDF · PowerPoint) 내보내기가 있어요. 「캡처 ▾」에서 이미지를 새 슬라이드로 넣을지 현재 슬라이드에 얹을지 고르고, 「🖼 이미지 삽입」은 이미지 파일을 현재 슬라이드에 넣고, 「열기 ▾」에는 HTML·PDF 가져오기가 있어요. PowerPoint로 저장하면 도형·글자·이미지가 편집 가능한 개체로 들어가고, 모자이크가 있는 슬라이드는 이미지가 한 장으로 합쳐져요</td></tr>'
-  +'<tr><th>캡처</th><td>영역 드래그로 바로 찍기 · <kbd>Space</kbd> 화면 전체 · <kbd>Enter</kbd> 같은 영역 다시 · 「다듬고 찍기」를 켜면 조절점으로 영역을 고친 뒤 <kbd>Enter</kbd> · 「지연」 3/5초 · 아래 목록의 ✕로 방금 찍은 이미지 지우기 · <kbd>Esc</kbd> 닫기</td></tr>'
+  +'<tr><th>캡처</th><td>영역 드래그로 바로 찍기 · <kbd>Space</kbd> 화면 전체 · <kbd>Enter</kbd> 같은 영역 다시 · 「다듬고 찍기」를 켜면 조절점으로 영역을 고친 뒤 <kbd>Enter</kbd> · 「지연」 3/5초 · 아래 목록의 ✕로 방금 찍은 이미지 지우기 · <kbd>Esc</kbd> 닫기 · 「캡처 ▾」의 <b>이미지 품질</b>(원본/고화질/작게)은 캡처·붙여넣기·삽입 모두에 적용되고, 「지금 프로젝트 이미지 줄이기」로 이미 넣은 이미지도 줄일 수 있어요</td></tr>'
   +'<tr><th>📁 폴더</th><td>「📁 폴더」에서 Google Drive·OneDrive·Dropbox 동기화 폴더를 연결하면 저장(Ctrl+S)·자동 저장이 그 폴더로 가고 목록에서 바로 열어요. 설정(즐겨찾기·내 꾸미기·화면)도 파일로 내보내고 불러올 수 있어요. 다른 기기에서 파일이 바뀌면 경고해요</td></tr>'
   +'<tr><th>마스터</th><td>오른쪽 패널 「마스터 만들기/편집」 · 글자에 <kbd>{n}</kbd> 쪽번호, <kbd>{total}</kbd> 전체 쪽수 · 이미지 선택 후 「배경으로 만들기」</td></tr>'
   +'<tr><th>슬라이드</th><td><kbd>PageUp</kbd>/<kbd>PageDown</kbd> 이동 · 방향키(선택 없을 때) · <kbd>E</kbd> HTML 글자 편집</td></tr>'
@@ -410,6 +410,7 @@ function initEditor(){
   document.querySelectorAll('.ddm').forEach(m=>m.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('.ddh'))setTimeout(()=>{m.hidden=true;},0);}));
   $('#bOpenFolder').onclick=showFolder;
   const setPM=v=>{pasteMode=v;lsSet('ls.pasteMode',v);$('#pmNew').textContent=(v==='new'?'✔ ':'　')+'새 슬라이드로 넣기';$('#pmHere').textContent=(v==='here'?'✔ ':'　')+'현재 슬라이드에 얹기';$('#bCapDd').title='이미지 넣는 위치: '+(v==='new'?'새 슬라이드':'현재 슬라이드');};
+  const setIQ=v=>{imgQ=v;lsSet('ls.imgQ',v);for(const k in IMG_Q)$('#iq_'+k).textContent=(k===v?'✔ ':'　')+IMG_Q[k];};for(const k in IMG_Q)$('#iq_'+k).onclick=()=>setIQ(k);setIQ(imgQ);$('#bShrink').onclick=shrinkAllImages;
   $('#pmNew').onclick=()=>setPM('new');$('#pmHere').onclick=()=>setPM('here');setPM(lsGet('ls.pasteMode')==='here'?'here':'new');
   const expWarn=fn=>()=>{if(dirty)toast('참고: 편집용 원본은 아직 저장 전이에요 (Ctrl+S)');fn();};
   new MutationObserver(()=>{$('#stHint').title=$('#stHint').textContent;}).observe($('#stHint'),{childList:true,characterData:true,subtree:true});

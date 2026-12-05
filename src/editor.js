@@ -1263,7 +1263,32 @@ function toggleBadge(){
 function deleteSel(){const s=curSlide(),ids=new Set(selIds().filter(id=>!findObj(id).locked));if(!ids.size){if(sel)toast('잠긴 도형은 지울 수 없어요 · 먼저 잠금을 풀어주세요');return;}snap();const hadNum=s.objects.some(o=>ids.has(o.id)&&numVal(o)!=null);s.objects=s.objects.filter(o=>!ids.has(o.id));sel=null;msel=[];if(hadNum&&autoRenum)renumber();renderStage();renderInspector();}
 
 /* ===================== 이미지 넣기/붙여넣기 ===================== */
+// 이미지 품질: orig=받은 그대로, hq=JPEG 0.9, small=긴 변 1600px+JPEG 0.8 · 투명한 부분이 있으면 PNG 유지, 커지면 원본 유지
+let imgQ=lsGet('ls.imgQ')||'hq';
+const IMG_Q={orig:'원본 그대로 (PNG)',hq:'고화질 · 용량 줄임',small:'작게 · 긴 변 1600px'};
+const loadImgURL=u=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u;});
+async function shrinkImage(url,q){
+  if(q==='orig'||!/^data:image\/(png|jpeg|webp|bmp)/.test(url))return url;
+  const im=await loadImgURL(url),k=Math.min(1,(q==='small'?1600:Infinity)/Math.max(im.naturalWidth,im.naturalHeight));
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+  const g=c.getContext('2d');g.drawImage(im,0,0,c.width,c.height);
+  let alpha=false;if(!url.startsWith('data:image/jpeg')){const d=g.getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=4)if(d[i]<255){alpha=true;break;}}
+  const out=alpha?(k<1?c.toDataURL('image/png'):url):c.toDataURL('image/jpeg',q==='small'?0.8:0.9);
+  return out.length<url.length?out:url;
+}
+const sizeMB=n=>(n*0.75/1048576).toFixed(1)+'MB';
+async function shrinkAllImages(){
+  if(imgQ==='orig'){toast('「캡처 ▾」에서 이미지 품질을 고화질이나 작게로 먼저 골라 주세요');return;}
+  const ids=[...usedAssets()].filter(k=>P.assets[k]);if(!ids.length){toast('줄일 이미지가 없어요');return;}
+  const before=ids.reduce((n,k)=>n+P.assets[k].length,0);
+  if(!confirm('이 프로젝트의 이미지 '+ids.length+'개('+sizeMB(before)+')를 「'+IMG_Q[imgQ]+'」로 줄일까요?\n\n되돌리기로 되돌릴 수 없어요. 원본이 필요하면 먼저 「다른 이름으로 저장」해 두세요.'))return;
+  toast('이미지를 줄이는 중…');let after=0;
+  for(const k of ids){const o=P.assets[k];try{const nw=await shrinkImage(o,imgQ);if(nw!==o){P.assets[k]=nw;imgCache.delete(k);}}catch(e){}after+=P.assets[k].length;}
+  for(const [,t] of thumbEls)t.el.remove();thumbEls.clear();stageEl._ok=0;stageEl._sid=null;renderAll();markDirty();
+  toast('이미지 용량: '+sizeMB(before)+' → '+sizeMB(after));
+}
 async function addImage(dataURL){
+  try{dataURL=await shrinkImage(dataURL,imgQ);}catch(e){}
   const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=dataURL;});
   const aid=uid();P.assets[aid]=dataURL;imgCache.set(aid,Promise.resolve(im));
   const m=24,sc=Math.min((W-m*2)/im.naturalWidth,(H-m*2)/im.naturalHeight,1.6),w=im.naturalWidth*sc,h=im.naturalHeight*sc;
