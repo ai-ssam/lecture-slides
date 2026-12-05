@@ -50,7 +50,7 @@ body.cropping #viewport{box-shadow:inset 0 0 0 4px #F97316}
 #inspector .btn.cropon{background:#F97316;color:#fff;border-color:#EA580C;font-weight:700}
 body.narrow #cropBar span{display:none}
 #box{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-body.nocap .grp:has(#bCap){display:none}
+body.nocap .grp:has(#bImg),body.nocap #curBox{display:none}
 body.touch #toolbar .tb,body.touch #toolbar .ur,body.touch #toolbar .fold,body.touch #zoomBox button{min-height:40px}
 body.touch .hdl .hb{width:26px;height:80px}
 body.narrow #bHelp,body.narrow #bPptx,body.narrow #bFolder,body.narrow #bOpenFolder,body.narrow #bSnap{display:none!important}
@@ -318,7 +318,7 @@ body.mm #viewport{background:#D9CFF0}
     <span class="grp split" style="position:relative"><button id="bSave" class="pri" title="Ctrl+S · 편집용 원본(.lecture) 저장">💾 저장</button><button class="dd-t pri" data-dd="mSave" title="더 보기">▾</button><div class="ddm" id="mSave" hidden><button id="bSaveAs" title="Ctrl+Shift+S">다른 이름으로 저장…</button><button id="bGdSave" title="구글 계정으로 로그인해 드라이브에 저장 (웹 주소로 열었을 때)">☁ 구글 드라이브에 저장</button><button id="bGdSwitch" title="다른 구글 계정의 드라이브에 저장하려면">구글 계정 바꾸기</button><div class="rsep"></div><button id="bFolder" title="Google Drive·OneDrive·Dropbox 동기화 폴더 연결">📁 동기화 폴더 설정…</button><div class="rsep"></div><div class="ddh">완성본으로 내보내기</div><button id="bPng">PNG 이미지로 저장</button><button id="bPrint" title="Ctrl+P">PDF로 저장 / 인쇄…</button><button id="bPptx">PowerPoint(.pptx)로 저장</button></div></span>
     <span class="sep"></span>
     <span class="grp"><button id="bImg" title="이미지 파일을 현재 슬라이드에 삽입">🖼 이미지 삽입</button></span>
-    <span class="grp split" style="position:relative"><button id="bCap" title="다른 창이나 화면의 영역을 캡처">📷 캡처</button><button class="dd-t" data-dd="mCap" id="bCapDd" title="이미지를 넣는 위치">▾</button><div class="ddm" id="mCap" hidden><div class="ddh">이미지 넣는 위치</div><button id="pmNew"></button><button id="pmHere"></button><div class="rsep"></div><div class="ddh">이미지 품질 (캡처·붙여넣기·삽입)</div><button id="iq_orig"></button><button id="iq_hq"></button><button id="iq_small"></button><div class="rsep"></div><button id="bShrink" title="이미 넣은 이미지들을 위 품질로 줄여 파일 용량을 줄여요">지금 프로젝트 이미지 줄이기…</button></div></span>
+    <span class="grp split" style="position:relative"><button id="bCap" title="다른 창이나 화면의 영역을 캡처">📷 캡처</button><button class="dd-t" data-dd="mCap" id="bCapDd" title="이미지를 넣는 위치">▾</button><div class="ddm" id="mCap" hidden><div class="ddh">이미지 넣는 위치</div><button id="pmNew"></button><button id="pmHere"></button><div class="rsep"></div><div class="ddh">이미지 품질 (캡처·붙여넣기·삽입)</div><button id="iq_orig"></button><button id="iq_hq"></button><button id="iq_small"></button><div class="rsep"></div><button id="bShrink" title="이미 넣은 이미지들을 위 품질로 줄여 파일 용량을 줄여요">지금 프로젝트 이미지 줄이기…</button><div id="curBox"><div class="rsep"></div><div class="ddh">마우스 커서</div><button id="cur_always"></button><button id="cur_never"></button></div></div></span>
     <span class="sep"></span>
     <span class="sp"></span>
     <span id="dirty"></span>
@@ -2475,12 +2475,13 @@ function makeStitcher(w,h,maxH=16000){
     }
   };
 }
-let capLast=null; // 이번 접속 동안 마지막으로 찍은 영역(영상 좌표) — Enter로 다시 찍기
+let capLast=null,capCursor=lsGet('ls.capCursor')==='never'?'never':'always'; // 이번 접속 동안 마지막으로 찍은 영역(영상 좌표) — Enter로 다시 찍기
 async function startCapture(){
-  if(!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)){toast('이 브라우저는 화면 캡처를 지원하지 않아요. Win+Shift+S 로 캡처한 뒤 Ctrl+V 하세요');return;}
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)){$('#fImg').click();return;} // 휴대폰·태블릿: 화면 캡처 대신 사진 앨범의 스크린샷 불러오기
   let stream;
-  try{stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:10},audio:false});}catch(e){toast('캡처를 취소했어요');return;}
+  try{stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:10,cursor:capCursor},audio:false});}catch(e){toast('캡처를 취소했어요');return;}
   const track=stream.getVideoTracks()[0];
+  if(capCursor==='never'&&!(track.getSettings&&track.getSettings().cursor==='never'))setTimeout(()=>toast('이 브라우저는 커서 빼기를 지원하지 않아요 · 커서를 영역 밖에 두고 「지연」으로 찍어 보세요'),300);
   const v=document.createElement('video');v.srcObject=stream;v.muted=true;v.playsInline=true;await v.play().catch(()=>{});
   let adjust=lsGet('ls.capAdjust')==='1',delay=+(lsGet('ls.capDelay')||0),stepMode=lsGet('ls.capStep')==='1',deco=lsGet('ls.capDeco')==='1';
   const ov=document.createElement('div');ov.id='cap';
@@ -2846,7 +2847,7 @@ function showHelp(){
   +'<tr><th>화면</th><td><kbd>Ctrl</kbd>+휠 또는 <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd> 확대·축소 · <kbd>Ctrl</kbd>+<kbd>0</kbd> 맞춤 · <kbd>Ctrl</kbd>+<kbd>1</kbd> 실제 크기(100%) · 아래쪽 %칸에 숫자 직접 입력 · <kbd>Space</kbd>+드래그 또는 휠 버튼 드래그로 이동</td></tr>'
   +'<tr><th>꾸미기</th><td>글자/이미지를 고르면 오른쪽에 <b>아이콘 버튼</b>(그림자·외곽선·배경띠 / 테두리·둥근 모서리·그림자·반전·반투명)과 <b>기본 세트</b>가 떠요. 「＋ 내 꾸미기 저장」으로 이름 붙여 저장하고, 칩을 누르면 적용 · ✎ 이름 변경 · × 삭제. 세밀한 값은 「자세히」</td></tr>'
   +'<tr><th>메뉴</th><td><b>저장</b>은 편집용 원본(.lecture)이고, 「저장 ▾」 아래쪽에 완성본(PNG · PDF · PowerPoint) 내보내기가 있어요. 「캡처 ▾」에서 이미지를 새 슬라이드로 넣을지 현재 슬라이드에 얹을지 고르고, 「🖼 이미지 삽입」은 이미지 파일을 현재 슬라이드에 넣고, 「열기 ▾」에는 HTML·PDF 가져오기가 있어요. PowerPoint로 저장하면 도형·글자·이미지가 편집 가능한 개체로 들어가고, 모자이크가 있는 슬라이드는 이미지가 한 장으로 합쳐져요</td></tr>'
-  +'<tr><th>캡처</th><td>영역 드래그로 바로 찍기 · <kbd>Space</kbd> 화면 전체 · <kbd>Enter</kbd> 같은 영역 다시 · 「다듬고 찍기」를 켜면 조절점으로 영역을 고친 뒤 <kbd>Enter</kbd> · 「지연」 3/5초 · 「단계 캡처」는 찍을 때마다 새 슬라이드에 「1단계, 2단계…」 제목 · 「테두리·그림자」 자동 꾸미기 · 닫으면 마지막 이미지가 선택돼 바로 번호·화살표로 표시 · 「↕ 스크롤 캡처」는 찍을 화면을 천천히 아래로 스크롤하면 이어붙여 긴 이미지로 만들고(머리글·바닥글은 한 번만), 「슬라이드로 나눠 완료」로 여러 장에 나눠 넣어요 · 「📌 작은 창」은 항상 위에 떠서 다른 화면을 보면서 바로 찍어요(Chrome/Edge) · 아래 목록의 ✕로 방금 찍은 이미지 지우기 · <kbd>Esc</kbd> 닫기 · 「캡처 ▾」의 <b>이미지 품질</b>(원본/고화질/작게)은 캡처·붙여넣기·삽입 모두에 적용되고, 「지금 프로젝트 이미지 줄이기」로 이미 넣은 이미지도 줄일 수 있어요</td></tr>'
+  +'<tr><th>캡처</th><td>영역 드래그로 바로 찍기 · <kbd>Space</kbd> 화면 전체 · <kbd>Enter</kbd> 같은 영역 다시 · 「다듬고 찍기」를 켜면 조절점으로 영역을 고친 뒤 <kbd>Enter</kbd> · 「지연」 3/5초 · 「단계 캡처」는 찍을 때마다 새 슬라이드에 「1단계, 2단계…」 제목 · 「테두리·그림자」 자동 꾸미기 · 닫으면 마지막 이미지가 선택돼 바로 번호·화살표로 표시 · 「↕ 스크롤 캡처」는 찍을 화면을 천천히 아래로 스크롤하면 이어붙여 긴 이미지로 만들고(머리글·바닥글은 한 번만), 「슬라이드로 나눠 완료」로 여러 장에 나눠 넣어요 · 「📌 작은 창」은 항상 위에 떠서 다른 화면을 보면서 바로 찍어요(Chrome/Edge) · 아래 목록의 ✕로 방금 찍은 이미지 지우기 · <kbd>Esc</kbd> 닫기 · 「캡처 ▾」에서 마우스 커서를 함께 찍을지 고를 수 있어요 · 휴대폰·태블릿에서는 캡처 버튼이 「사진·스크린샷」 불러오기로 바뀌어요 · 「캡처 ▾」의 <b>이미지 품질</b>(원본/고화질/작게)은 캡처·붙여넣기·삽입 모두에 적용되고, 「지금 프로젝트 이미지 줄이기」로 이미 넣은 이미지도 줄일 수 있어요</td></tr>'
   +'<tr><th>📁 폴더</th><td>「📁 폴더」에서 Google Drive·OneDrive·Dropbox 동기화 폴더를 연결하면 저장(Ctrl+S)·자동 저장이 그 폴더로 가고 목록에서 바로 열어요. 설정(즐겨찾기·내 꾸미기·화면)도 파일로 내보내고 불러올 수 있어요. 다른 기기에서 파일이 바뀌면 경고해요</td></tr>'
   +'<tr><th>마스터</th><td>오른쪽 패널 「마스터 만들기/편집」 · 글자에 <kbd>{n}</kbd> 쪽번호, <kbd>{total}</kbd> 전체 쪽수 · 이미지 선택 후 「배경으로 만들기」</td></tr>'
   +'<tr><th>슬라이드</th><td><kbd>PageUp</kbd>/<kbd>PageDown</kbd> 이동 · 방향키(선택 없을 때) · <kbd>E</kbd> HTML 글자 편집</td></tr>'
@@ -2907,7 +2908,7 @@ document.addEventListener('keydown',e=>{
 
 /* ===================== 시작 ===================== */
 function initEditor(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)document.body.classList.add('nocap');(()=>{const pr=$('#pres');let sw=null,sd=0;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){document.body.classList.add('nocap');$('#bCap').textContent='📷 사진·스크린샷';$('#bCap').title='화면 캡처 대신 사진 앨범의 스크린샷을 불러와요';}(()=>{const pr=$('#pres');let sw=null,sd=0;
   pr.addEventListener('pointerdown',e=>{sw=(e.pointerType==='touch'&&pres&&pres.tool==='none'&&!pres.blank)?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;},true);
   pr.addEventListener('pointerup',e=>{if(!sw||e.pointerId!==sw.id||!pres)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;sw=null;const ax=Math.abs(dx),ay=Math.abs(dy);if(Math.max(ax,ay)<50)return;sd=Date.now();showP(pres.idx+((ay>ax?dy<0:dx<0)?1:-1));},true);
   pr.addEventListener('click',e=>{if(Date.now()-sd<500){e.stopPropagation();e.preventDefault();}},true);
@@ -2927,7 +2928,8 @@ function initEditor(){
   document.querySelectorAll('.ddm').forEach(m=>m.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('.ddh'))setTimeout(()=>{m.hidden=true;},0);}));
   $('#bOpenFolder').onclick=showFolder;
   const setPM=v=>{pasteMode=v;lsSet('ls.pasteMode',v);$('#pmNew').textContent=(v==='new'?'✔ ':'　')+'새 슬라이드로 넣기';$('#pmHere').textContent=(v==='here'?'✔ ':'　')+'현재 슬라이드에 얹기';$('#bCapDd').title='이미지 넣는 위치: '+(v==='new'?'새 슬라이드':'현재 슬라이드');};
-  const setIQ=v=>{imgQ=v;lsSet('ls.imgQ',v);for(const k in IMG_Q)$('#iq_'+k).textContent=(k===v?'✔ ':'　')+IMG_Q[k];};for(const k in IMG_Q)$('#iq_'+k).onclick=()=>setIQ(k);setIQ(imgQ);$('#bShrink').onclick=shrinkAllImages;
+  const setIQ=v=>{imgQ=v;lsSet('ls.imgQ',v);for(const k in IMG_Q)$('#iq_'+k).textContent=(k===v?'✔ ':'　')+IMG_Q[k];};for(const k in IMG_Q)$('#iq_'+k).onclick=()=>setIQ(k);setIQ(imgQ);
+  const setCur=v=>{capCursor=v;lsSet('ls.capCursor',v);$('#cur_always').textContent=(v==='always'?'✔ ':'　')+'함께 찍기';$('#cur_never').textContent=(v==='never'?'✔ ':'　')+'빼고 찍기 (Chrome·Edge 일부)';};$('#cur_always').onclick=()=>setCur('always');$('#cur_never').onclick=()=>setCur('never');setCur(capCursor);$('#bShrink').onclick=shrinkAllImages;
   $('#pmNew').onclick=()=>setPM('new');$('#pmHere').onclick=()=>setPM('here');setPM(lsGet('ls.pasteMode')==='here'?'here':'new');
   const expWarn=fn=>()=>{if(dirty)toast('참고: 편집용 원본은 아직 저장 전이에요 (Ctrl+S)');fn();};
   new MutationObserver(()=>{$('#stHint').title=$('#stHint').textContent;}).observe($('#stHint'),{childList:true,characterData:true,subtree:true});
