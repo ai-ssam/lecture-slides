@@ -4,20 +4,14 @@ const GD_SCOPE='https://www.googleapis.com/auth/drive.file',GD_API='https://www.
 let gdTok=null,gdExp=0,gdMod=0;
 const GD_DEFAULT_CLIENT='912511531665-k9cnf4gjsqgd7r609gmhjq9omv6e2ji2.apps.googleusercontent.com'; // 공개해도 안전한 값(원본 도메인으로 제한됨)
 const gdClient=()=>lsGet('ls.gdClient')||GD_DEFAULT_CLIENT;
-function gdSetup(){
-  const cur=gdClient();
-  const v=prompt('구글 OAuth 클라이언트 ID를 붙여넣으세요.\n(Google Cloud 콘솔 → 사용자 인증 정보 → OAuth 클라이언트 ID(웹 애플리케이션))\n\n승인된 자바스크립트 원본에 이 주소를 등록해야 해요:\n'+location.origin,cur);
-  if(v==null)return false;lsSet('ls.gdClient',v.trim());gdTok=null;return !!v.trim();
-}
 function gdLoadGis(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=res;s.onerror=()=>rej(new Error('구글 로그인 스크립트를 불러오지 못했어요 (인터넷 연결 확인)'));document.head.appendChild(s);});}
-async function gdAuth(){
-  if(gdTok&&Date.now()<gdExp-60000)return gdTok;
+async function gdAuth(pick){
+  if(!pick&&gdTok&&Date.now()<gdExp-60000)return gdTok;
   if(location.protocol==='file:'||location.origin==='null')throw new Error('구글 로그인은 웹 주소(https)로 열었을 때만 돼요. 파일을 더블클릭해서 연 상태에서는 「동기화 폴더」를 쓰세요');
-  if(!gdClient()&&!gdSetup())throw new Error('클라이언트 ID가 필요해요');
   await gdLoadGis();
   return new Promise((res,rej)=>{
     const tc=google.accounts.oauth2.initTokenClient({client_id:gdClient(),scope:GD_SCOPE,callback:r=>{if(r.error)return rej(new Error('로그인 실패: '+(r.error_description||r.error)));gdTok=r.access_token;gdExp=Date.now()+(+r.expires_in||3600)*1000;res(gdTok);},error_callback:e=>rej(new Error('로그인 창이 닫혔어요 ('+(e&&e.type||'취소')+')'))});
-    tc.requestAccessToken();
+    tc.requestAccessToken(pick?{prompt:'select_account'}:undefined);
   });
 }
 async function gdFetch(url,opt,retry=1){
@@ -63,4 +57,4 @@ async function gdOpenList(){
     });
   }catch(err){toast('드라이브 오류: '+(err&&err.message||err));}
 }
-$('#bGdSave').onclick=gdSave;$('#bGdOpen').onclick=gdOpenList;$('#bGdSet').onclick=()=>{gdSetup();};
+$('#bGdSave').onclick=gdSave;$('#bGdOpen').onclick=gdOpenList;$('#bGdSwitch').onclick=async()=>{gdTok=null;gdMod=0;try{await gdAuth(true);toast('로그인했어요 · 이 계정의 드라이브에 저장돼요');}catch(e){toast(e.message);}};
