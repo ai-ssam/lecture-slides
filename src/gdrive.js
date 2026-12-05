@@ -2,7 +2,8 @@
    shortcut: 앱이 만든 파일만 다룸(drive.file), 자동 저장 없음 · 다른 사람이 만든 .lecture는 열기 목록에 안 나옴(필요하면 Picker 추가) */
 const GD_SCOPE='https://www.googleapis.com/auth/drive.file',GD_API='https://www.googleapis.com/drive/v3/files',GD_UP='https://www.googleapis.com/upload/drive/v3/files';
 let gdTok=null,gdExp=0,gdMod=0;
-const gdClient=()=>lsGet('ls.gdClient')||'';
+const GD_DEFAULT_CLIENT='912511531665-k9cnf4gjsqgd7r609gmhjq9omv6e2ji2.apps.googleusercontent.com'; // 공개해도 안전한 값(원본 도메인으로 제한됨)
+const gdClient=()=>lsGet('ls.gdClient')||GD_DEFAULT_CLIENT;
 function gdSetup(){
   const cur=gdClient();
   const v=prompt('구글 OAuth 클라이언트 ID를 붙여넣으세요.\n(Google Cloud 콘솔 → 사용자 인증 정보 → OAuth 클라이언트 ID(웹 애플리케이션))\n\n승인된 자바스크립트 원본에 이 주소를 등록해야 해요:\n'+location.origin,cur);
