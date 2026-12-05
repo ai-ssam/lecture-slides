@@ -1287,14 +1287,14 @@ async function shrinkAllImages(){
   for(const [,t] of thumbEls)t.el.remove();thumbEls.clear();stageEl._ok=0;stageEl._sid=null;renderAll();markDirty();
   toast('이미지 용량: '+sizeMB(before)+' → '+sizeMB(after));
 }
-// opt.step: 단계 캡처(항상 새 슬라이드 + 「N단계」 제목) · opt.deco: 이미지 꾸미기 스타일
+// opt.step: 단계 캡처(항상 새 슬라이드 + 「N단계」 제목) · opt.newSlide: 항상 새 슬라이드 · opt.deco: 이미지 꾸미기 스타일
 async function addImage(dataURL,opt={}){
   try{dataURL=await shrinkImage(dataURL,imgQ);}catch(e){}
   const im=await loadImgURL(dataURL);
   const aid=uid();P.assets[aid]=dataURL;imgCache.set(aid,Promise.resolve(im));
   snap();let s=curSlide(),created=false,tid=null,top=24;
   const step=!!opt.step&&!editMaster,empty=s.type==='blank'&&!s.objects.length;
-  if(!editMaster&&(pasteMode==='new'||step)&&!empty){created=true;const ns=blankSlide();ns.bg=s.bg;ns.bgOwn=s.bgOwn;ns.master=s.master==='none'?undefined:s.master;P.slides.splice(cur+1,0,ns);cur++;s=ns;}
+  if(!editMaster&&(pasteMode==='new'||step||opt.newSlide)&&!empty){created=true;const ns=blankSlide();ns.bg=s.bg;ns.bgOwn=s.bgOwn;ns.master=s.master==='none'?undefined:s.master;P.slides.splice(cur+1,0,ns);cur++;s=ns;}
   if(step){
     const n=1+Math.max(0,...P.slides.map(x=>x.step||0));s.step=n;
     const t=makeObj('text',{x:40,y:20,text:n+'단계',size:28/PTPX(),bold:1,italic:0,underline:0,strike:0,color:'#111827',bgA:0,boxW:0,outline:0,shadow:0});delete t.runs;delete t.fw;delete t.fh;
@@ -1302,7 +1302,7 @@ async function addImage(dataURL,opt={}){
   }
   const m=24,sc=Math.min((W-m*2)/im.naturalWidth,(H-top-m)/im.naturalHeight,1.6),w=im.naturalWidth*sc,h=im.naturalHeight*sc;
   const obj={id:uid(),t:'img',src:aid,x:(W-w)/2,y:step?top+(H-top-m-h)/2:(H-h)/2,w,h,...(opt.deco||{})};
-  if(!step&&pasteMode==='here'&&s.objects.some(o=>o.t==='img')){obj.x+=24;obj.y+=24;}
+  if(!step&&!opt.newSlide&&pasteMode==='here'&&s.objects.some(o=>o.t==='img')){obj.x+=24;obj.y+=24;}
   s.objects.push(obj);
   sel=null;nextNum=1;renderAll();toast('이미지를 넣었어요');
   return {sid:s.id,oid:obj.id,tid,created};

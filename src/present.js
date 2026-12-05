@@ -27,6 +27,43 @@ function doImport(text,name,sel){
 }
 
 /* ===================== 화면 캡처 ===================== */
+// 스크롤 캡처 이어붙이기: 앞 프레임과 겹치는 위치(dy)를 행별 밴드 평균 밝기로 찾아 새로 보인 아랫부분만 붙임.
+// 위·아래 고정 영역(머리글·바닥글)은 처음 스크롤 때 자동으로 찾아 한 번만 넣음. 스크롤바처럼 따로 움직이는 좁은 부분은 밴드 2개를 빼고 비교해 무시.
+function makeStitcher(w,h,maxH=16000){
+  const NB=16,bw=w/NB;
+  const feat=img=>{const d=img.data,f=new Float32Array(h*NB);for(let y=0;y<h;y++)for(let b=0;b<NB;b++){let s=0,c=0;const x1=Math.floor((b+1)*bw);for(let x=Math.floor(b*bw);x<x1;x+=2){const i=(y*w+x)*4;s+=d[i]*.299+d[i+1]*.587+d[i+2]*.114;c++;}f[y*NB+b]=c?s/c:0;}return f;};
+  const rowd=(fa,ya,fb,yb)=>{let s=0,m1=0,m2=0;for(let b=0;b<NB;b++){const v=Math.abs(fa[ya*NB+b]-fb[yb*NB+b]);s+=v;if(v>m1){m2=m1;m1=v;}else if(v>m2)m2=v;}return (s-m1-m2)/(NB-2);};
+  const slice=(img,y0,y1)=>y1>y0?new ImageData(new Uint8ClampedArray(img.data.buffer.slice(y0*w*4,y1*w*4)),w,y1-y0):null;
+  let pf=null,prev=null,first=null,last=null,T=-1,B=0,parts=[],body=0,full=false;
+  const height=()=>T<0?h:T+body+B;
+  return {
+    height,
+    push(img){
+      if(full)return {s:'full',H:height()};
+      const f=feat(img);
+      if(!pf){pf=f;prev=first=last=img;return {s:'start',H:h};}
+      let t=T,b=B;
+      if(T<0){t=0;while(t<h&&rowd(f,t,pf,t)<1)t++;if(t>=h)return {s:'same',H:h};b=0;while(b<h-t&&rowd(f,h-1-b,pf,h-1-b)<1)b++;t=Math.min(t,Math.floor(h*.4));b=Math.min(b,Math.floor(h*.4));}
+      const m0=t,m1=h-b,mid=m1-m0;if(mid<40)return {s:'nomatch',H:height()};
+      let s0=0,n0=0;for(let y=m0;y<m1;y+=2){s0+=rowd(f,y,pf,y);n0++;}if(s0/n0<1)return {s:'same',H:height()};
+      const minOv=Math.max(20,Math.floor(mid*.15));let best=-1,bs=1e9;
+      for(let dy=1;dy<=mid-minOv;dy++){let s=0,n=0;for(let y=m0;y<m1-dy;y+=2){s+=rowd(f,y,pf,y+dy);n++;if(n>16&&s/n>bs*2+2)break;}const sc=s/n;if(sc<bs){bs=sc;best=dy;}}
+      if(best<0||bs>3)return {s:'nomatch',H:height()};
+      if(T<0){T=t;B=b;parts=[slice(prev,T,h-B)];body=h-T-B;}
+      if(T+body+best+B>maxH){full=true;return {s:'full',H:height()};}
+      parts.push(slice(img,m1-best,m1));body+=best;pf=f;prev=last=img;
+      return {s:'add',dy:best,H:height()};
+    },
+    result(){
+      const c=document.createElement('canvas');c.width=w;c.height=height();const g=c.getContext('2d');
+      if(T<0){g.putImageData(first,0,0);return c;}
+      let y=0;const top=slice(first,0,T);if(top){g.putImageData(top,0,0);}y=T;
+      for(const p of parts){if(p){g.putImageData(p,0,y);y+=p.height;}}
+      const bt=slice(last,h-B,h);if(bt)g.putImageData(bt,0,y);
+      return c;
+    }
+  };
+}
 let capLast=null; // 이번 접속 동안 마지막으로 찍은 영역(영상 좌표) — Enter로 다시 찍기
 async function startCapture(){
   if(!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)){toast('이 브라우저는 화면 캡처를 지원하지 않아요. Win+Shift+S 로 캡처한 뒤 Ctrl+V 하세요');return;}
@@ -41,16 +78,17 @@ async function startCapture(){
     +'<label title="메뉴처럼 마우스를 떼면 사라지는 화면을 찍을 때">지연 <select id="capDelay"><option value="0">없음</option><option value="3">3초</option><option value="5">5초</option></select></label>'
     +'<label title="찍을 때마다 새 슬라이드를 만들고 「1단계, 2단계…」 제목을 붙여요"><input type="checkbox" id="capStep"'+(stepMode?' checked':'')+'> 단계 캡처</label>'
     +'<label title="찍은 이미지에 얇은 테두리와 그림자를 바로 넣어요"><input type="checkbox" id="capDeco"'+(deco?' checked':'')+'> 테두리·그림자</label>'
-    +'<span class="sp"></span>'+('documentPictureInPicture' in window?'<button id="cappip" title="항상 위에 뜨는 작은 캡처 창을 열어요. 찍을 화면을 보면서 바로 찍을 수 있어요">📌 작은 창</button>':'')+'<button id="capall" title="Space">전체 캡처</button><button id="caprep" title="Enter · 마지막에 찍은 영역을 다시 찍어요">같은 영역 다시</button><span id="capn">0장</span><button id="capx" title="Esc">닫기</button></div>'
+    +'<span class="sp"></span>'+('documentPictureInPicture' in window?'<button id="cappip" title="항상 위에 뜨는 작은 캡처 창을 열어요. 찍을 화면을 보면서 바로 찍을 수 있어요">📌 작은 창</button>':'')+'<button id="capscroll" title="찍을 화면을 천천히 아래로 스크롤하면 이어붙여 긴 이미지 한 장으로 만들어요. 영역을 다듬어 두면 그 영역만">↕ 스크롤 캡처</button><button id="capall" title="Space">전체 캡처</button><button id="caprep" title="Enter · 마지막에 찍은 영역을 다시 찍어요">같은 영역 다시</button><span id="capn">0장</span><button id="capx" title="Esc">닫기</button></div>'
     +'<div class="capsel">'+['nw','n','ne','e','se','s','sw','w'].map(h=>'<i data-h="'+h+'"></i>').join('')+'<button type="button" class="capgo">찍기 (Enter)</button></div>'
+    +'<div class="caprec"><span class="rt"></span><button type="button" id="recok">완료 (Enter)</button><button type="button" id="recsplit" title="슬라이드 크기로 잘라 여러 장으로 넣어요">슬라이드로 나눠 완료</button><button type="button" id="recno">취소 (Esc)</button></div><div class="capprev"><canvas></canvas></div>'
     +'<div class="capsz"></div><div class="capcd"></div><div class="flash"></div>'
     +'<div class="captray"><span class="ph">찍은 이미지가 여기 쌓여요 · ✕로 바로 지울 수 있어요</span></div>';
   ov.insertBefore(v,ov.firstChild);document.body.appendChild(ov);
   const sel=$('.capsel',ov),szEl=$('.capsz',ov),cdEl=$('.capcd',ov),flash=$('.flash',ov),tray=$('.captray',ov),rep=$('#caprep',ov);
   $('#capDelay',ov).value=String(delay);
-  let n=0,area=null,drag=null,cd=null,pip=null,pipEls=null;const shots=[];
+  let n=0,area=null,drag=null,cd=null,pip=null,pipEls=null,rec=null;const shots=[];
   const surface=(track.getSettings&&track.getSettings().displaySurface)||'';
-  const pipMsg=()=>{if(!pipEls)return;pipEls.n.textContent=n+'장';pipEls.rep.disabled=!capLast;pipEls.s.textContent=surface==='monitor'?'화면 전체를 공유 중이라 이 창도 찍혀요':'찍을 화면을 띄워 두고 누르세요';};const title0=document.title;
+  const pipMsg=()=>{if(!pipEls)return;pipEls.n.textContent=n+'장';pipEls.a.textContent=rec?'스크롤 완료':'전체 캡처';pipEls.rep.textContent=rec?'나눠서 완료':'같은 영역 다시';pipEls.rep.disabled=!rec&&!capLast;pipEls.s.textContent=rec?rec.msg:surface==='monitor'?'화면 전체를 공유 중이라 이 창도 찍혀요':'찍을 화면을 띄워 두고 누르세요';};const title0=document.title;
   const geo=()=>{const r=v.getBoundingClientRect(),vw=v.videoWidth||1,vh=v.videoHeight||1,sc=Math.min(r.width/vw,r.height/vh);return {sc,vw,vh,ox:r.left+(r.width-vw*sc)/2,oy:r.top+(r.height-vh*sc)/2};};
   const toV=e=>{const g=geo();return {x:clamp((e.clientX-g.ox)/g.sc,0,g.vw),y:clamp((e.clientY-g.oy)/g.sc,0,g.vh)};};
   const norm=(x1,y1,x2,y2)=>({x:Math.min(x1,x2),y:Math.min(y1,y2),w:Math.abs(x2-x1),h:Math.abs(y2-y1)});
@@ -79,7 +117,10 @@ async function startCapture(){
     if(f.src!==v&&f.src.close)f.src.close();
     flash.style.transition='none';flash.style.opacity='.8';requestAnimationFrame(()=>{flash.style.transition='opacity .35s';flash.style.opacity='0';});
     capLast=a;updRep();if(!adjust){area=null;showSel(null);}
-    const url=c.toDataURL('image/png'),info=await addImage(url,{step:stepMode,deco:deco?DECO_BUILTIN.img[0].style:null});shots.push(info);n++;$('#capn',ov).textContent=n+'장';
+    await place(c);
+  };
+  const place=async(c,o={})=>{
+    const url=c.toDataURL('image/png'),info=await addImage(url,{step:stepMode&&!o.split,newSlide:!!o.split,deco:deco?DECO_BUILTIN.img[0].style:null});shots.push(info);n++;$('#capn',ov).textContent=n+'장';
     const ph=$('.ph',tray);if(ph)ph.remove();
     const t=document.createElement('div');t.className='ct';t.innerHTML='<img alt="찍은 이미지 '+n+'"><button type="button" title="이 이미지 지우기">✕</button>';$('img',t).src=url;
     $('button',t).onclick=()=>{if(removeShot(info)){t.remove();shots.splice(shots.indexOf(info),1);n--;$('#capn',ov).textContent=n+'장';pipMsg();}};
@@ -88,8 +129,47 @@ async function startCapture(){
   };
   const stopCd=()=>{if(!cd)return false;clearTimeout(cd);cd=null;cdEl.style.display='none';document.title=title0;pipMsg();return true;};
   const shoot=a=>{
-    if(cd||!a)return;if(!delay)return grab(a);
+    if(cd||rec||!a)return;if(!delay)return grab(a);
     let k=delay;const tick=()=>{if(k<=0){stopCd();grab(a);return;}cdEl.style.display='flex';cdEl.textContent=k;document.title=k+'초 뒤 캡처…';if(pipEls)pipEls.s.textContent=k+'초 뒤 캡처…';k--;cd=setTimeout(tick,1000);};tick();
+  };
+  // 스크롤 캡처: 프레임이 바뀔 때마다 받아(MediaStreamTrackProcessor, 이 창이 가려져도 계속) 이어붙임
+  const hud=$('.caprec',ov),prevBox=$('.capprev',ov),prevC=$('.capprev canvas',ov);
+  const recUI=()=>{hud.style.display=rec?'flex':'none';prevBox.style.display=rec?'block':'none';ov.classList.toggle('recording',!!rec);if(rec)$('.rt',hud).textContent=rec.msg;pipMsg();};
+  const recMsg=r=>{
+    rec.msg=(r.s==='nomatch'?'⚠ 너무 빨라요 · 조금 위로 올렸다가 천천히 다시 내려 주세요':r.s==='full'?'최대 길이에 닿았어요 · 완료를 누르세요':'찍을 화면에서 천천히 아래로 스크롤하세요')+' · 높이 '+r.H+'px';
+    if(r.s==='add'&&Date.now()-(rec.pv||0)>400){rec.pv=Date.now();const res=rec.st.result();prevC.width=140;prevC.height=Math.max(1,Math.round(res.height*140/res.width));prevC.getContext('2d').drawImage(res,0,0,prevC.width,prevC.height);}
+    recUI();
+  };
+  const stopRec=()=>{if(!rec)return;rec.stop=true;if(rec.rd)rec.rd.cancel().catch(()=>{});if(rec.t2)rec.t2.stop();clearInterval(rec.timer);rec=null;showSel(null);recUI();};
+  const startScroll=async()=>{
+    if(rec||cd)return;
+    if(!pip&&'documentPictureInPicture' in window)await openPip(); // 찍을 화면으로 가도 상태와 완료 버튼이 보이게
+    const f0=fit(adjust&&area?area:full()),a={x:Math.round(f0.x),y:Math.round(f0.y),w:Math.round(f0.w),h:Math.round(f0.h)};
+    if(a.w<40||a.h<80){toast('영역이 너무 작아요');return;}
+    area=null;showSel(a,false);rec={a,st:null,msg:'찍을 화면에서 천천히 아래로 스크롤하세요',stop:false};
+    const cv=document.createElement('canvas'),cg=cv.getContext('2d',{willReadFrequently:true}),r0=rec;
+    const proc=(src,sw)=>{
+      if(r0.stop)return;
+      const sx=sw/(v.videoWidth||sw),w=Math.round(a.w*sx),h=Math.round(a.h*sx);
+      if(!r0.st){cv.width=w;cv.height=h;r0.st=makeStitcher(w,h);}
+      if(cv.width!==w||cv.height!==h)return; // 공유 화면 크기가 바뀐 프레임은 건너뜀
+      cg.drawImage(src,a.x*sx,a.y*sx,a.w*sx,a.h*sx,0,0,w,h);
+      recMsg(r0.st.push(cg.getImageData(0,0,w,h)));
+    };
+    proc(v,v.videoWidth); // 지금 보이는 화면이 시작점
+    let ok=false;
+    if(window.MediaStreamTrackProcessor){try{const t2=track.clone(),rd=new MediaStreamTrackProcessor({track:t2}).readable.getReader();r0.t2=t2;r0.rd=rd;ok=true;
+      (async()=>{try{while(!r0.stop){const {value,done}=await rd.read();if(done||!value)break;try{proc(value,value.displayWidth);}finally{value.close();}}}catch(e){}})();}catch(e){}}
+    if(!ok)r0.timer=setInterval(()=>proc(v,v.videoWidth),150);
+    recUI();
+  };
+  const finishRec=async split=>{
+    if(!rec)return;const st=rec.st;stopRec();if(!st)return;
+    const c=st.result();
+    flash.style.transition='none';flash.style.opacity='.8';requestAnimationFrame(()=>{flash.style.transition='opacity .35s';flash.style.opacity='0';});
+    if(!split){await place(c);return;}
+    const ch=Math.round(c.width*(H-48)/(W-48));
+    for(let y=0;y<c.height;y+=ch){const hh=Math.min(ch,c.height-y);if(hh<20)break;const p=document.createElement('canvas');p.width=c.width;p.height=hh;p.getContext('2d').drawImage(c,0,y,c.width,hh,0,0,c.width,hh);await place(p,{split:true});}
   };
   const onResize=()=>showSel(area,adjust&&area&&!drag);
   // 항상 위 작은 창 (Document Picture-in-Picture, Chrome/Edge): 다른 화면을 보면서 바로 찍기
@@ -100,18 +180,19 @@ async function startCapture(){
     const st=d.createElement('style');st.textContent='body{margin:0;font:13px/1.4 system-ui,"Malgun Gothic",sans-serif;background:#1C2026;color:#fff;display:flex;flex-direction:column;gap:8px;padding:10px;box-sizing:border-box;height:100vh;user-select:none}.r{display:flex;gap:6px;align-items:center}button{flex:1;padding:8px 6px;border-radius:6px;border:1px solid #4b5563;background:#2A3038;color:#fff;font:inherit;cursor:pointer}button.go{background:#F97316;border-color:#F97316;font-weight:700}button:disabled{opacity:.4;cursor:default}#s{color:#9CA3AF;flex:1;font-size:12px}img{height:34px;max-width:70px;object-fit:contain;background:#fff;border-radius:3px}';
     d.head.appendChild(st);
     d.body.innerHTML='<div class="r"><span id="s"></span><img id="th" alt="마지막으로 찍은 이미지" hidden><b id="n">0장</b></div><div class="r"><button class="go" id="a" title="Space">전체 캡처</button><button id="r" title="Enter">같은 영역 다시</button></div><div class="r"><button id="x" title="Esc">캡처 끝내기</button></div>';
-    pipEls={s:d.getElementById('s'),n:d.getElementById('n'),th:d.getElementById('th'),rep:d.getElementById('r')};
-    d.getElementById('a').onclick=()=>shoot(full());pipEls.rep.onclick=()=>{if(capLast)shoot(capLast);};d.getElementById('x').onclick=close;
-    d.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();shoot(full());}else if(e.code==='Enter'){e.preventDefault();if(capLast)shoot(capLast);}else if(e.code==='Escape')close();});
+    pipEls={s:d.getElementById('s'),n:d.getElementById('n'),th:d.getElementById('th'),rep:d.getElementById('r'),a:d.getElementById('a')};
+    pipEls.a.onclick=()=>rec?finishRec(false):shoot(full());pipEls.rep.onclick=()=>rec?finishRec(true):capLast&&shoot(capLast);d.getElementById('x').onclick=close;
+    d.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(!rec)shoot(full());}else if(e.code==='Enter'){e.preventDefault();if(rec)finishRec(false);else if(capLast)shoot(capLast);}else if(e.code==='Escape'){if(rec)stopRec();else close();}});
     pip.addEventListener('pagehide',()=>{pip=null;pipEls=null;});
     pipMsg();
   };
-  const close=()=>{stopCd();if(pip){try{pip.close();}catch(e){}pip=null;pipEls=null;}stream.getTracks().forEach(t=>t.stop());ov.remove();document.removeEventListener('keydown',onKey,true);removeEventListener('resize',onResize);
+  const close=()=>{stopCd();stopRec();if(pip){try{pip.close();}catch(e){}pip=null;pipEls=null;}stream.getTracks().forEach(t=>t.stop());ov.remove();document.removeEventListener('keydown',onKey,true);removeEventListener('resize',onResize);
     const last=shots[shots.length-1];if(!last)return;
     // 마지막 이미지를 골라 둬서 바로 번호·화살표로 표시할 수 있게
     setTool('select');if(!editMaster){const k=P.slides.findIndex(x=>x.id===last.sid);if(k>=0)go(k);}setSel([last.oid]);renderStage();renderInspector();
     toast(n+'장 캡처했어요 · 번호(N)·화살표(A)로 바로 표시해 보세요');};
   const onKey=e=>{
+    if(rec){if(e.code==='Escape'){e.preventDefault();e.stopPropagation();stopRec();toast('스크롤 캡처를 취소했어요');}else if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();e.stopPropagation();finishRec(false);}return;}
     const inField=e.target.closest&&e.target.closest('.capbar select,.capbar input');
     if(e.code==='Escape'){e.preventDefault();e.stopPropagation();if(stopCd())return;if(adjust&&area){area=null;showSel(null);return;}close();return;}
     if(inField)return;
@@ -120,7 +201,7 @@ async function startCapture(){
   };
   document.addEventListener('keydown',onKey,true);addEventListener('resize',onResize);
   track.addEventListener('ended',close);
-  $('#capx',ov).onclick=close;if($('#cappip',ov))$('#cappip',ov).onclick=openPip;$('#capall',ov).onclick=()=>shoot(full());
+  $('#capx',ov).onclick=close;$('#capscroll',ov).onclick=startScroll;$('#recok',ov).onclick=()=>finishRec(false);$('#recsplit',ov).onclick=()=>finishRec(true);$('#recno',ov).onclick=stopRec;if($('#cappip',ov))$('#cappip',ov).onclick=openPip;$('#capall',ov).onclick=()=>shoot(full());
   rep.onclick=()=>{if(!capLast)return;if(adjust){area=fit(capLast);showSel(area,true);}else{area=capLast;showSel(area,false);}shoot(capLast);};
   $('.capgo',ov).onclick=e=>{e.stopPropagation();shoot(area);};
   $('#capAdj',ov).onchange=e=>{e.target.blur();adjust=e.target.checked;lsSet('ls.capAdjust',adjust?'1':'0');area=null;showSel(null);};
@@ -128,7 +209,7 @@ async function startCapture(){
   $('#capDeco',ov).onchange=e=>{e.target.blur();deco=e.target.checked;lsSet('ls.capDeco',deco?'1':'0');};
   $('#capDelay',ov).onchange=e=>{delay=+e.target.value;lsSet('ls.capDelay',String(delay));e.target.blur();};
   ov.addEventListener('pointerdown',e=>{
-    if(e.target.closest('.capbar,.captray,.capgo')||cd)return;
+    if(e.target.closest('.capbar,.captray,.capgo,.caprec')||cd||rec)return;
     if(document.activeElement&&ov.contains(document.activeElement))document.activeElement.blur();
     const p=toV(e),h=e.target.dataset&&e.target.dataset.h;
     if(adjust&&area&&h)drag={k:h,p0:p,a0:{...area}};
@@ -354,7 +435,7 @@ function showHelp(){
   +'<tr><th>화면</th><td><kbd>Ctrl</kbd>+휠 또는 <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd> 확대·축소 · <kbd>Ctrl</kbd>+<kbd>0</kbd> 맞춤 · <kbd>Ctrl</kbd>+<kbd>1</kbd> 실제 크기(100%) · 아래쪽 %칸에 숫자 직접 입력 · <kbd>Space</kbd>+드래그 또는 휠 버튼 드래그로 이동</td></tr>'
   +'<tr><th>꾸미기</th><td>글자/이미지를 고르면 오른쪽에 <b>아이콘 버튼</b>(그림자·외곽선·배경띠 / 테두리·둥근 모서리·그림자·반전·반투명)과 <b>기본 세트</b>가 떠요. 「＋ 내 꾸미기 저장」으로 이름 붙여 저장하고, 칩을 누르면 적용 · ✎ 이름 변경 · × 삭제. 세밀한 값은 「자세히」</td></tr>'
   +'<tr><th>메뉴</th><td><b>저장</b>은 편집용 원본(.lecture)이고, 「저장 ▾」 아래쪽에 완성본(PNG · PDF · PowerPoint) 내보내기가 있어요. 「캡처 ▾」에서 이미지를 새 슬라이드로 넣을지 현재 슬라이드에 얹을지 고르고, 「🖼 이미지 삽입」은 이미지 파일을 현재 슬라이드에 넣고, 「열기 ▾」에는 HTML·PDF 가져오기가 있어요. PowerPoint로 저장하면 도형·글자·이미지가 편집 가능한 개체로 들어가고, 모자이크가 있는 슬라이드는 이미지가 한 장으로 합쳐져요</td></tr>'
-  +'<tr><th>캡처</th><td>영역 드래그로 바로 찍기 · <kbd>Space</kbd> 화면 전체 · <kbd>Enter</kbd> 같은 영역 다시 · 「다듬고 찍기」를 켜면 조절점으로 영역을 고친 뒤 <kbd>Enter</kbd> · 「지연」 3/5초 · 「단계 캡처」는 찍을 때마다 새 슬라이드에 「1단계, 2단계…」 제목 · 「테두리·그림자」 자동 꾸미기 · 닫으면 마지막 이미지가 선택돼 바로 번호·화살표로 표시 · 「📌 작은 창」은 항상 위에 떠서 다른 화면을 보면서 바로 찍어요(Chrome/Edge) · 아래 목록의 ✕로 방금 찍은 이미지 지우기 · <kbd>Esc</kbd> 닫기 · 「캡처 ▾」의 <b>이미지 품질</b>(원본/고화질/작게)은 캡처·붙여넣기·삽입 모두에 적용되고, 「지금 프로젝트 이미지 줄이기」로 이미 넣은 이미지도 줄일 수 있어요</td></tr>'
+  +'<tr><th>캡처</th><td>영역 드래그로 바로 찍기 · <kbd>Space</kbd> 화면 전체 · <kbd>Enter</kbd> 같은 영역 다시 · 「다듬고 찍기」를 켜면 조절점으로 영역을 고친 뒤 <kbd>Enter</kbd> · 「지연」 3/5초 · 「단계 캡처」는 찍을 때마다 새 슬라이드에 「1단계, 2단계…」 제목 · 「테두리·그림자」 자동 꾸미기 · 닫으면 마지막 이미지가 선택돼 바로 번호·화살표로 표시 · 「↕ 스크롤 캡처」는 찍을 화면을 천천히 아래로 스크롤하면 이어붙여 긴 이미지로 만들고(머리글·바닥글은 한 번만), 「슬라이드로 나눠 완료」로 여러 장에 나눠 넣어요 · 「📌 작은 창」은 항상 위에 떠서 다른 화면을 보면서 바로 찍어요(Chrome/Edge) · 아래 목록의 ✕로 방금 찍은 이미지 지우기 · <kbd>Esc</kbd> 닫기 · 「캡처 ▾」의 <b>이미지 품질</b>(원본/고화질/작게)은 캡처·붙여넣기·삽입 모두에 적용되고, 「지금 프로젝트 이미지 줄이기」로 이미 넣은 이미지도 줄일 수 있어요</td></tr>'
   +'<tr><th>📁 폴더</th><td>「📁 폴더」에서 Google Drive·OneDrive·Dropbox 동기화 폴더를 연결하면 저장(Ctrl+S)·자동 저장이 그 폴더로 가고 목록에서 바로 열어요. 설정(즐겨찾기·내 꾸미기·화면)도 파일로 내보내고 불러올 수 있어요. 다른 기기에서 파일이 바뀌면 경고해요</td></tr>'
   +'<tr><th>마스터</th><td>오른쪽 패널 「마스터 만들기/편집」 · 글자에 <kbd>{n}</kbd> 쪽번호, <kbd>{total}</kbd> 전체 쪽수 · 이미지 선택 후 「배경으로 만들기」</td></tr>'
   +'<tr><th>슬라이드</th><td><kbd>PageUp</kbd>/<kbd>PageDown</kbd> 이동 · 방향키(선택 없을 때) · <kbd>E</kbd> HTML 글자 편집</td></tr>'
