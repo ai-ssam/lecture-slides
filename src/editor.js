@@ -1268,12 +1268,21 @@ async function addImage(dataURL){
   const aid=uid();P.assets[aid]=dataURL;imgCache.set(aid,Promise.resolve(im));
   const m=24,sc=Math.min((W-m*2)/im.naturalWidth,(H-m*2)/im.naturalHeight,1.6),w=im.naturalWidth*sc,h=im.naturalHeight*sc;
   const obj={id:uid(),t:'img',src:aid,x:(W-w)/2,y:(H-h)/2,w,h};
-  snap();let s=curSlide();
+  snap();let s=curSlide(),created=false;
   const empty=s.type==='blank'&&!s.objects.length;
-  if(!editMaster&&pasteMode==='new'&&!empty){const ns=blankSlide();ns.bg=s.bg;ns.bgOwn=s.bgOwn;ns.master=s.master==='none'?undefined:s.master;P.slides.splice(cur+1,0,ns);cur++;s=ns;}
+  if(!editMaster&&pasteMode==='new'&&!empty){created=true;const ns=blankSlide();ns.bg=s.bg;ns.bgOwn=s.bgOwn;ns.master=s.master==='none'?undefined:s.master;P.slides.splice(cur+1,0,ns);cur++;s=ns;}
   else if(pasteMode==='here'&&s.objects.some(o=>o.t==='img')){obj.x+=24;obj.y+=24;}
   s.objects.push(obj);
   sel=null;nextNum=1;renderAll();toast('이미지를 넣었어요');
+  return {sid:s.id,oid:obj.id,created};
+}
+// 캡처 목록의 ✕: 넣은 이미지(와 그 때문에 새로 만든 빈 슬라이드)를 지움
+function removeShot(info){
+  const s=(P.masters||[]).concat(P.slides).find(x=>x.id===info.sid);if(!s)return false;
+  const i=s.objects.findIndex(o=>o.id===info.oid);if(i<0)return false;
+  snap();s.objects.splice(i,1);
+  if(info.created&&!s.objects.length&&P.slides.length>1){const k=P.slides.indexOf(s);if(k>=0){P.slides.splice(k,1);if(cur>=k&&cur>0)cur--;}}
+  sel=null;renderAll();return true;
 }
 async function addImageFiles(files){for(const f of files){if(f.type.startsWith('image/'))await addImage(await readFileURL(f));}}
 const CLIP_MARK='lecture-slides:objects';

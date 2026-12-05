@@ -27,30 +27,103 @@ function doImport(text,name,sel){
 }
 
 /* ===================== 화면 캡처 ===================== */
+let capLast=null; // 이번 접속 동안 마지막으로 찍은 영역(영상 좌표) — Enter로 다시 찍기
 async function startCapture(){
   if(!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)){toast('이 브라우저는 화면 캡처를 지원하지 않아요. Win+Shift+S 로 캡처한 뒤 Ctrl+V 하세요');return;}
   let stream;
   try{stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:10},audio:false});}catch(e){toast('캡처를 취소했어요');return;}
+  const track=stream.getVideoTracks()[0];
   const v=document.createElement('video');v.srcObject=stream;v.muted=true;v.playsInline=true;await v.play().catch(()=>{});
+  let adjust=lsGet('ls.capAdjust')==='1',delay=+(lsGet('ls.capDelay')||0);
   const ov=document.createElement('div');ov.id='cap';
-  ov.innerHTML='<div class="capbar"><b>캡처할 영역을 드래그하세요</b><span>Space = 화면 전체 · Esc = 닫기 · 공유 중인 화면이 바뀌면 그대로 따라와요</span><span id="capn">0장</span><button id="capall">전체 캡처</button><button id="capx">닫기</button></div><div class="capsel"></div><div class="flash"></div>';
+  ov.innerHTML='<div class="capbar"><b>찍을 영역을 드래그하세요</b>'
+    +'<label title="드래그한 뒤 조절점으로 영역을 다듬고 Enter로 찍어요"><input type="checkbox" id="capAdj"'+(adjust?' checked':'')+'> 다듬고 찍기</label>'
+    +'<label title="메뉴처럼 마우스를 떼면 사라지는 화면을 찍을 때">지연 <select id="capDelay"><option value="0">없음</option><option value="3">3초</option><option value="5">5초</option></select></label>'
+    +'<span class="sp"></span><button id="capall" title="Space">전체 캡처</button><button id="caprep" title="Enter · 마지막에 찍은 영역을 다시 찍어요">같은 영역 다시</button><span id="capn">0장</span><button id="capx" title="Esc">닫기</button></div>'
+    +'<div class="capsel">'+['nw','n','ne','e','se','s','sw','w'].map(h=>'<i data-h="'+h+'"></i>').join('')+'<button type="button" class="capgo">찍기 (Enter)</button></div>'
+    +'<div class="capsz"></div><div class="capcd"></div><div class="flash"></div>'
+    +'<div class="captray"><span class="ph">찍은 이미지가 여기 쌓여요 · ✕로 바로 지울 수 있어요</span></div>';
   ov.insertBefore(v,ov.firstChild);document.body.appendChild(ov);
-  const sel=$('.capsel',ov),flash=$('.flash',ov);let n=0,start=null;
-  const mapPt=e=>{const r=v.getBoundingClientRect(),vw=v.videoWidth||1,vh=v.videoHeight||1,sc=Math.min(r.width/vw,r.height/vh),ox=r.left+(r.width-vw*sc)/2,oy=r.top+(r.height-vh*sc)/2;return {x:clamp((e.clientX-ox)/sc,0,vw),y:clamp((e.clientY-oy)/sc,0,vh),cx:e.clientX,cy:e.clientY};};
-  const grab=async(x,y,w,h)=>{
-    w=Math.round(w);h=Math.round(h);if(w<6||h<6)return;
-    const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(v,Math.round(x),Math.round(y),w,h,0,0,w,h);
-    flash.style.transition='none';flash.style.opacity='.8';requestAnimationFrame(()=>{flash.style.transition='opacity .35s';flash.style.opacity='0';});
-    await addImage(c.toDataURL('image/png'));n++;$('#capn',ov).textContent=n+'장 캡처됨';
+  const sel=$('.capsel',ov),szEl=$('.capsz',ov),cdEl=$('.capcd',ov),flash=$('.flash',ov),tray=$('.captray',ov),rep=$('#caprep',ov);
+  $('#capDelay',ov).value=String(delay);
+  let n=0,area=null,drag=null,cd=null;const title0=document.title;
+  const geo=()=>{const r=v.getBoundingClientRect(),vw=v.videoWidth||1,vh=v.videoHeight||1,sc=Math.min(r.width/vw,r.height/vh);return {sc,vw,vh,ox:r.left+(r.width-vw*sc)/2,oy:r.top+(r.height-vh*sc)/2};};
+  const toV=e=>{const g=geo();return {x:clamp((e.clientX-g.ox)/g.sc,0,g.vw),y:clamp((e.clientY-g.oy)/g.sc,0,g.vh)};};
+  const norm=(x1,y1,x2,y2)=>({x:Math.min(x1,x2),y:Math.min(y1,y2),w:Math.abs(x2-x1),h:Math.abs(y2-y1)});
+  const fit=a=>{const g=geo();const x=clamp(a.x,0,g.vw),y=clamp(a.y,0,g.vh);return {x,y,w:Math.min(a.w,g.vw-x),h:Math.min(a.h,g.vh-y)};};
+  const full=()=>({x:0,y:0,w:v.videoWidth,h:v.videoHeight});
+  const showSel=(a,edit)=>{
+    if(!a){sel.style.display='none';szEl.style.display='none';return;}
+    const g=geo(),l=g.ox+a.x*g.sc,t=g.oy+a.y*g.sc,h=a.h*g.sc;
+    Object.assign(sel.style,{display:'block',left:l+'px',top:t+'px',width:a.w*g.sc+'px',height:h+'px'});
+    sel.classList.toggle('adj',!!edit);sel.classList.toggle('up',t+h>innerHeight-130);
+    szEl.style.display='block';szEl.textContent=Math.round(a.w)+' × '+Math.round(a.h);szEl.style.left=l+'px';szEl.style.top=Math.max(46,t-24)+'px';
   };
-  const close=()=>{stream.getTracks().forEach(t=>t.stop());ov.remove();document.removeEventListener('keydown',onKey,true);if(n)toast(n+'장 캡처했어요');};
-  const onKey=e=>{if(e.code==='Escape'){e.preventDefault();e.stopPropagation();close();}else if(e.code==='Space'){e.preventDefault();e.stopPropagation();grab(0,0,v.videoWidth,v.videoHeight);}};
-  document.addEventListener('keydown',onKey,true);
-  stream.getVideoTracks()[0].addEventListener('ended',close);
-  $('#capx',ov).onclick=close;$('#capall',ov).onclick=()=>grab(0,0,v.videoWidth,v.videoHeight);
-  ov.addEventListener('pointerdown',e=>{if(e.target.closest('.capbar'))return;start=mapPt(e);ov.setPointerCapture(e.pointerId);sel.style.display='block';});
-  ov.addEventListener('pointermove',e=>{if(!start)return;const p=mapPt(e);sel.style.left=Math.min(start.cx,p.cx)+'px';sel.style.top=Math.min(start.cy,p.cy)+'px';sel.style.width=Math.abs(p.cx-start.cx)+'px';sel.style.height=Math.abs(p.cy-start.cy)+'px';});
-  ov.addEventListener('pointerup',e=>{if(!start)return;const p=mapPt(e),s0=start;start=null;sel.style.display='none';grab(Math.min(s0.x,p.x),Math.min(s0.y,p.y),Math.abs(p.x-s0.x),Math.abs(p.y-s0.y));});
+  const updRep=()=>{rep.disabled=!capLast;};updRep();
+  // 지연 캡처 중엔 이 창이 가려져 영상이 멈출 수 있어 ImageCapture로 최신 화면을 받음 (화면이 멈춰 있으면 0.5초 뒤 영상으로 대체)
+  const frame=async()=>{
+    if((delay||document.hidden)&&window.ImageCapture&&track.readyState==='live'){
+      try{const b=await Promise.race([new ImageCapture(track).grabFrame(),new Promise((_,j)=>setTimeout(j,500))]);if(b&&b.width)return {src:b,sx:b.width/(v.videoWidth||b.width),sy:b.height/(v.videoHeight||b.height)};}catch(e){}
+    }
+    return {src:v,sx:1,sy:1};
+  };
+  const grab=async a=>{
+    a=fit(a);a={x:Math.round(a.x),y:Math.round(a.y),w:Math.round(a.w),h:Math.round(a.h)};
+    if(a.w<6||a.h<6)return;
+    const f=await frame(),c=document.createElement('canvas');c.width=Math.round(a.w*f.sx);c.height=Math.round(a.h*f.sy);
+    c.getContext('2d').drawImage(f.src,a.x*f.sx,a.y*f.sy,a.w*f.sx,a.h*f.sy,0,0,c.width,c.height);
+    if(f.src!==v&&f.src.close)f.src.close();
+    flash.style.transition='none';flash.style.opacity='.8';requestAnimationFrame(()=>{flash.style.transition='opacity .35s';flash.style.opacity='0';});
+    capLast=a;updRep();if(!adjust){area=null;showSel(null);}
+    const url=c.toDataURL('image/png'),info=await addImage(url);n++;$('#capn',ov).textContent=n+'장';
+    const ph=$('.ph',tray);if(ph)ph.remove();
+    const t=document.createElement('div');t.className='ct';t.innerHTML='<img alt="찍은 이미지 '+n+'"><button type="button" title="이 이미지 지우기">✕</button>';$('img',t).src=url;
+    $('button',t).onclick=()=>{if(removeShot(info)){t.remove();n--;$('#capn',ov).textContent=n+'장';}};
+    tray.appendChild(t);tray.scrollLeft=tray.scrollWidth;
+  };
+  const stopCd=()=>{if(!cd)return false;clearTimeout(cd);cd=null;cdEl.style.display='none';document.title=title0;return true;};
+  const shoot=a=>{
+    if(cd||!a)return;if(!delay)return grab(a);
+    let k=delay;const tick=()=>{if(k<=0){stopCd();grab(a);return;}cdEl.style.display='flex';cdEl.textContent=k;document.title=k+'초 뒤 캡처…';k--;cd=setTimeout(tick,1000);};tick();
+  };
+  const onResize=()=>showSel(area,adjust&&area&&!drag);
+  const close=()=>{stopCd();stream.getTracks().forEach(t=>t.stop());ov.remove();document.removeEventListener('keydown',onKey,true);removeEventListener('resize',onResize);if(n)toast(n+'장 캡처했어요');};
+  const onKey=e=>{
+    const inField=e.target.closest&&e.target.closest('.capbar select,.capbar input');
+    if(e.code==='Escape'){e.preventDefault();e.stopPropagation();if(stopCd())return;if(adjust&&area){area=null;showSel(null);return;}close();return;}
+    if(inField)return;
+    if(e.code==='Space'){e.preventDefault();e.stopPropagation();shoot(full());}
+    else if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();e.stopPropagation();if(adjust&&area)shoot(area);else if(capLast){area=capLast;showSel(area,false);shoot(capLast);}}
+  };
+  document.addEventListener('keydown',onKey,true);addEventListener('resize',onResize);
+  track.addEventListener('ended',close);
+  $('#capx',ov).onclick=close;$('#capall',ov).onclick=()=>shoot(full());
+  rep.onclick=()=>{if(!capLast)return;if(adjust){area=fit(capLast);showSel(area,true);}else{area=capLast;showSel(area,false);}shoot(capLast);};
+  $('.capgo',ov).onclick=e=>{e.stopPropagation();shoot(area);};
+  $('#capAdj',ov).onchange=e=>{e.target.blur();adjust=e.target.checked;lsSet('ls.capAdjust',adjust?'1':'0');area=null;showSel(null);};
+  $('#capDelay',ov).onchange=e=>{delay=+e.target.value;lsSet('ls.capDelay',String(delay));e.target.blur();};
+  ov.addEventListener('pointerdown',e=>{
+    if(e.target.closest('.capbar,.captray,.capgo')||cd)return;
+    if(document.activeElement&&ov.contains(document.activeElement))document.activeElement.blur();
+    const p=toV(e),h=e.target.dataset&&e.target.dataset.h;
+    if(adjust&&area&&h)drag={k:h,p0:p,a0:{...area}};
+    else if(adjust&&area&&e.target===sel)drag={k:'move',p0:p,a0:{...area}};
+    else{drag={k:'new',p0:p};area=null;}
+    ov.setPointerCapture(e.pointerId);e.preventDefault();
+  });
+  ov.addEventListener('pointermove',e=>{
+    if(!drag)return;const p=toV(e),a0=drag.a0,g=geo();
+    if(drag.k==='new')area=norm(drag.p0.x,drag.p0.y,p.x,p.y);
+    else if(drag.k==='move')area={...a0,x:clamp(a0.x+p.x-drag.p0.x,0,g.vw-a0.w),y:clamp(a0.y+p.y-drag.p0.y,0,g.vh-a0.h)};
+    else{let x1=a0.x,y1=a0.y,x2=a0.x+a0.w,y2=a0.y+a0.h;const k=drag.k;if(k.includes('w'))x1=p.x;if(k.includes('e'))x2=p.x;if(k.includes('n'))y1=p.y;if(k.includes('s'))y2=p.y;area=norm(x1,y1,x2,y2);}
+    showSel(area,drag.k!=='new');
+  });
+  ov.addEventListener('pointerup',()=>{
+    if(!drag)return;const k=drag.k;drag=null;
+    if(!area||area.w<6||area.h<6){area=null;showSel(null);return;}
+    if(adjust)showSel(area,true);
+    else if(k==='new')shoot(area);
+  });
 }
 
 /* ===================== 발표 ===================== */
@@ -256,6 +329,7 @@ function showHelp(){
   +'<tr><th>화면</th><td><kbd>Ctrl</kbd>+휠 또는 <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd> 확대·축소 · <kbd>Ctrl</kbd>+<kbd>0</kbd> 맞춤 · <kbd>Ctrl</kbd>+<kbd>1</kbd> 실제 크기(100%) · 아래쪽 %칸에 숫자 직접 입력 · <kbd>Space</kbd>+드래그 또는 휠 버튼 드래그로 이동</td></tr>'
   +'<tr><th>꾸미기</th><td>글자/이미지를 고르면 오른쪽에 <b>아이콘 버튼</b>(그림자·외곽선·배경띠 / 테두리·둥근 모서리·그림자·반전·반투명)과 <b>기본 세트</b>가 떠요. 「＋ 내 꾸미기 저장」으로 이름 붙여 저장하고, 칩을 누르면 적용 · ✎ 이름 변경 · × 삭제. 세밀한 값은 「자세히」</td></tr>'
   +'<tr><th>메뉴</th><td><b>저장</b>은 편집용 원본(.lecture)이고, 「저장 ▾」 아래쪽에 완성본(PNG · PDF · PowerPoint) 내보내기가 있어요. 「캡처 ▾」에서 이미지를 새 슬라이드로 넣을지 현재 슬라이드에 얹을지 고르고, 「🖼 이미지 삽입」은 이미지 파일을 현재 슬라이드에 넣고, 「열기 ▾」에는 HTML·PDF 가져오기가 있어요. PowerPoint로 저장하면 도형·글자·이미지가 편집 가능한 개체로 들어가고, 모자이크가 있는 슬라이드는 이미지가 한 장으로 합쳐져요</td></tr>'
+  +'<tr><th>캡처</th><td>영역 드래그로 바로 찍기 · <kbd>Space</kbd> 화면 전체 · <kbd>Enter</kbd> 같은 영역 다시 · 「다듬고 찍기」를 켜면 조절점으로 영역을 고친 뒤 <kbd>Enter</kbd> · 「지연」 3/5초 · 아래 목록의 ✕로 방금 찍은 이미지 지우기 · <kbd>Esc</kbd> 닫기</td></tr>'
   +'<tr><th>📁 폴더</th><td>「📁 폴더」에서 Google Drive·OneDrive·Dropbox 동기화 폴더를 연결하면 저장(Ctrl+S)·자동 저장이 그 폴더로 가고 목록에서 바로 열어요. 설정(즐겨찾기·내 꾸미기·화면)도 파일로 내보내고 불러올 수 있어요. 다른 기기에서 파일이 바뀌면 경고해요</td></tr>'
   +'<tr><th>마스터</th><td>오른쪽 패널 「마스터 만들기/편집」 · 글자에 <kbd>{n}</kbd> 쪽번호, <kbd>{total}</kbd> 전체 쪽수 · 이미지 선택 후 「배경으로 만들기」</td></tr>'
   +'<tr><th>슬라이드</th><td><kbd>PageUp</kbd>/<kbd>PageDown</kbd> 이동 · 방향키(선택 없을 때) · <kbd>E</kbd> HTML 글자 편집</td></tr>'

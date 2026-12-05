@@ -228,13 +228,31 @@ body.mm #viewport{background:#D9CFF0}
 #banner,#banner2{position:fixed;top:54px;left:50%;transform:translateX(-50%);background:#FFF7D6;border:1px solid #E8C94A;border-radius:8px;padding:8px 14px;z-index:2500;display:flex;gap:10px;align-items:center}
 #banner button,#banner2 button{padding:3px 10px;border:1px solid #C9A92B;border-radius:5px;background:#fff}
 /* 캡처 오버레이 */
-#cap{position:fixed;inset:0;background:#000;z-index:2800;cursor:crosshair;user-select:none}
-#cap video{position:absolute;left:0;top:44px;width:100%;height:calc(100% - 44px);object-fit:contain;background:#000}
-#cap .capbar{position:absolute;left:0;right:0;top:0;height:44px;background:#1C2026;color:#fff;display:flex;gap:14px;align-items:center;padding:0 14px;cursor:default}
-#cap .capbar span{color:#9CA3AF;font-size:13px}
+#cap{position:fixed;inset:0;background:#000;z-index:2800;cursor:crosshair;user-select:none;touch-action:none}
+#cap video{position:absolute;left:0;top:44px;width:100%;height:calc(100% - 120px);object-fit:contain;background:#000}
+#cap .capbar{position:absolute;left:0;right:0;top:0;height:44px;background:#1C2026;color:#fff;display:flex;gap:12px;align-items:center;padding:0 14px;cursor:default;white-space:nowrap;overflow-x:auto}
+#cap .capbar .sp{flex:1}
+#cap .capbar label{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#E5E7EB}
+#cap .capbar select{background:#2A3038;color:#fff;border:1px solid #4b5563;border-radius:6px;padding:3px 4px}
+#cap #capn{color:#9CA3AF;font-size:13px;min-width:34px}
 #cap .capbar button{padding:4px 10px;border-radius:6px;border:1px solid #4b5563;background:#2A3038;color:#fff}
+#cap .capbar button:disabled{opacity:.4;cursor:default}
 #cap .capsel{position:absolute;border:2px solid #38BDF8;background:rgba(56,189,248,.14);display:none;pointer-events:none}
-#cap .flash{position:absolute;inset:44px 0 0 0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
+#cap .capsel.adj{pointer-events:auto;cursor:move;box-shadow:0 0 0 9999px rgba(0,0,0,.35)}
+#cap .capsel i{position:absolute;width:12px;height:12px;background:#fff;border:2px solid #38BDF8;display:none}
+#cap .capsel.adj i{display:block}
+#cap .capsel i[data-h=nw]{left:-7px;top:-7px;cursor:nwse-resize}#cap .capsel i[data-h=n]{left:calc(50% - 6px);top:-7px;cursor:ns-resize}#cap .capsel i[data-h=ne]{right:-7px;top:-7px;cursor:nesw-resize}#cap .capsel i[data-h=e]{right:-7px;top:calc(50% - 6px);cursor:ew-resize}
+#cap .capsel i[data-h=se]{right:-7px;bottom:-7px;cursor:nwse-resize}#cap .capsel i[data-h=s]{left:calc(50% - 6px);bottom:-7px;cursor:ns-resize}#cap .capsel i[data-h=sw]{left:-7px;bottom:-7px;cursor:nesw-resize}#cap .capsel i[data-h=w]{left:-7px;top:calc(50% - 6px);cursor:ew-resize}
+#cap .capgo{position:absolute;right:-2px;top:calc(100% + 8px);display:none;padding:6px 14px;border:0;border-radius:6px;background:#F97316;color:#fff;font-weight:700;cursor:pointer;white-space:nowrap}
+#cap .capsel.adj .capgo{display:block}#cap .capsel.up .capgo{top:auto;bottom:calc(100% + 8px)}
+#cap .capsz{position:absolute;display:none;pointer-events:none;background:rgba(0,0,0,.75);color:#fff;font:12px/1.4 system-ui,sans-serif;padding:2px 7px;border-radius:4px}
+#cap .capcd{position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font:700 84px/1 system-ui,sans-serif;display:none;align-items:center;justify-content:center;pointer-events:none}
+#cap .captray{position:absolute;left:0;right:0;bottom:0;height:76px;background:#111827;border-top:1px solid #374151;display:flex;gap:8px;align-items:center;padding:0 10px;overflow-x:auto;cursor:default}
+#cap .captray .ph{color:#6B7280;font-size:13px}
+#cap .ct{position:relative;flex:none;height:58px}
+#cap .ct img{height:58px;max-width:160px;object-fit:contain;border:1px solid #4B5563;border-radius:4px;background:#fff;display:block}
+#cap .ct button{position:absolute;right:-6px;top:-6px;width:20px;height:20px;border-radius:50%;border:0;background:#E23B2E;color:#fff;font-size:11px;line-height:20px;padding:0;cursor:pointer}
+#cap .flash{position:absolute;inset:44px 0 76px 0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
 /* 발표 */
 #pres{position:fixed;inset:0;background:#000;z-index:2000;display:flex;color:#fff}
 #pres[hidden]{display:none}
