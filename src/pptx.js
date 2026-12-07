@@ -21,6 +21,7 @@ function pptAnn(pptx,sl,o,k,pt){
       const opt={x:o.x*k,y:o.y*k,w:o.w*k,h:o.h*k,rotate:o.rot||0,fill:o.fillA>0?{color:hex6(o.fill),transparency:Math.round((1-o.fillA)*100)}:{type:'none'},line:lineOf(o.stroke,o.sw,o.dash)};
       let shape=o.t==='ellipse'?ST.ellipse:ST.rect;
       if(o.t==='rect'&&o.radius>0){shape=ST.roundRect;opt.rectRadius=Math.min(o.radius,Math.min(o.w,o.h)/2)*k;}
+      if(o.shadow)opt.shadow={type:'outer',blur:4,offset:2,angle:90,color:'000000',opacity:.3};
       sl.addShape(shape,opt);
       if(o.t==='rect'&&o.badge!=null&&o.badge!==''){const bp=badgePt(o),c0={x:o.x+o.w/2,y:o.y+o.h/2},q=o.rot?rotP(bp.x,bp.y,c0.x,c0.y,o.rot):bp;pptAnn(pptx,sl,{t:'num',x:q.x,y:q.y,size:o.badgeS||40,n:o.badge,fill:o.badgeC||(o.sw>0?o.stroke:o.fill),stroke:'#FFFFFF',sw:2,color:'#FFFFFF',shape:'circle'},k,pt);}
       return;}
@@ -35,10 +36,11 @@ function pptAnn(pptx,sl,o,k,pt){
       sl.addText(String(o.n),opt);return;}
     case 'text':{
       const m=textMetrics(o),boxed=o.boxW>0,hasBg=o.bgA>0,rr=Math.min(o.boxR!=null?o.boxR:o.size*.2,m.h/2,m.w/2);
-      const opt={shape:(hasBg||boxed)&&rr>1?ST.roundRect:ST.rect,x:o.x*k,y:o.y*k,w:m.w*k,h:m.h*k,rotate:o.rot||0,fontFace:PPT_FONT[o.font]||PPT_FONT.sans,fontSize:Math.max(6,Math.round(o.size*pt*2)/2),color:hex6(o.color),bold:!!o.bold,italic:!!o.italic,underline:o.underline?{style:'sng'}:undefined,strike:o.strike?'sngStrike':undefined,align:o.align||'left',valign:'middle',margin:[m.pad*pt,m.pad*pt,m.vp*pt,m.vp*pt],lineSpacingMultiple:Math.max(.8,(o.lh||1.25)/1.2),fit:'none',wrap:o.fw>0};
+      const opt={shape:(hasBg||boxed)&&rr>1?ST.roundRect:ST.rect,x:o.x*k,y:o.y*k,w:m.w*k,h:m.h*k,rotate:o.rot||0,fontFace:o.ff||PPT_FONT[o.font]||PPT_FONT.sans,fontSize:Math.max(6,Math.round(o.size*pt*2)/2),color:hex6(o.color),bold:!!o.bold,italic:!!o.italic,underline:o.underline?{style:'sng'}:undefined,strike:o.strike?'sngStrike':undefined,align:o.align||'left',valign:o.fh>0&&o.va?({t:'top',m:'middle',b:'bottom'})[o.va]:'middle',margin:[m.pad*pt,m.pad*pt,m.vp*pt,m.vp*pt],lineSpacingMultiple:Math.max(.8,(o.lh||1.25)/1.2),fit:'none',wrap:o.fw>0};
       if(hasBg)opt.fill={color:hex6(o.bg),transparency:Math.round((1-o.bgA)*100)};
       if(boxed)opt.line={color:hex6(o.boxC||'#F97316'),width:Math.max(.25,o.boxW*pt)};
       if(opt.shape===ST.roundRect)opt.rectRadius=rr*k;
+      if(o.bsh&&(hasBg||boxed))opt.shadow={type:'outer',blur:4,offset:2,angle:90,color:'000000',opacity:.3};
       if(o.runs&&o.runs.length){const arr=[];const mk=(r,t,br)=>{const e=runEff(o,r),op={fontFace:opt.fontFace,fontSize:Math.max(6,Math.round(e.z*pt*2)/2),color:hex6(e.c),bold:!!e.b,italic:!!e.i,underline:e.u?{style:'sng'}:undefined,strike:e.s?'sngStrike':undefined};if(e.bg)op.highlight=hex6(e.bg);if(br)op.breakLine=true;return {text:t,options:op};};
         for(const r of o.runs){const ps=String(r.t).split('\n');ps.forEach((t,i)=>{const br=i<ps.length-1;if(t||br)arr.push(mk(r,t,br));});}
         sl.addText(arr,opt);return;}
@@ -71,11 +73,13 @@ async function exportPPTX(){
         sl.addImage({data:c.toDataURL('image/png'),x:0,y:0,w:inW,h:inH});
         for(const o of mobjs)if(o.t!=='img')pptAnn(pptx,sl,o,k,pt);
       }else{
-        for(const o of mobjs)if(o.t==='img')await pptImage(sl,o,k);
-        for(const o of mobjs)if(o.t!=='img')pptAnn(pptx,sl,o,k,pt);
-        for(const o of s.objects)if(o.t==='img')await pptImage(sl,o,k);
+        if(mst&&mst.zorder){for(const o of mobjs)if(o.t==='img')await pptImage(sl,o,k);else pptAnn(pptx,sl,o,k,pt);}
+        else{for(const o of mobjs)if(o.t==='img')await pptImage(sl,o,k);
+        for(const o of mobjs)if(o.t!=='img')pptAnn(pptx,sl,o,k,pt);}
+        if(s.zorder){for(const o of s.objects)if(o.t==='img')await pptImage(sl,o,k);else if(o.t!=='mosaic')pptAnn(pptx,sl,o,k,pt);}
+        else for(const o of s.objects)if(o.t==='img')await pptImage(sl,o,k);
       }
-      for(const o of s.objects)if(o.t!=='img'&&o.t!=='mosaic')pptAnn(pptx,sl,o,k,pt);
+      if(!s.zorder||hasMosaic)for(const o of s.objects)if(o.t!=='img'&&o.t!=='mosaic')pptAnn(pptx,sl,o,k,pt);
       if(s.notes)sl.addNotes(s.notes);
     }
     const blob=await pptx.write({outputType:'blob'});
