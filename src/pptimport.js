@@ -361,7 +361,7 @@ async function importPPTX(file){
   const md=modal(html,'pptx');md.addEventListener('click',e=>{if(e.target.id==='pxOk')closeModal();});
   return {slides:slides.length,masters:ms.length,assets:Object.keys(assets).length,skip:[...report.skip.keys()],approx:[...report.approx.keys()],missing};
 }
-$('#bPptx').onclick=()=>$('#fPptx').click();
+$('#bPptxIn').onclick=()=>$('#fPptx').click();
 $('#fPptx').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importPPTX(f);});
 return importPPTX;
 })();
