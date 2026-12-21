@@ -430,7 +430,7 @@ function showHelp(){
   modal('<h3>단축키</h3><table>'
   +'<tr><th>편집</th><td><kbd>V</kbd> 선택 <kbd>R</kbd> 둥근사각 <kbd>H</kbd> 형광 <kbd>B</kbd> 번호사각 <kbd>O</kbd> 원 <kbd>L</kbd> 직선 <kbd>A</kbd> 화살표 <kbd>N</kbd> 번호 <kbd>T</kbd> 글자 <kbd>M</kbd> 모자이크 <kbd>P</kbd> 펜</td></tr>'
   +'<tr><th>즐겨찾기</th><td><kbd>1</kbd>~<kbd>9</kbd> 해당 스타일로 도구 전환 (도형을 선택해 둔 상태면 그 도형에 스타일 적용)</td></tr>'
-  +'<tr><th>도형</th><td>그린 도형은 선택된 채로 남아 조절점으로 크기·회전, 안쪽을 끌어 이동 · 다른 곳을 누르면 선택이 풀리고 새로 그려요 · 이미지 자르기 중에는 틀 안쪽(손 모양)을 끌면 그림만 틀 안에서 옮겨요 · <kbd>Delete</kbd> 삭제 · 방향키 1px 이동(Shift 10px) · <kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd> 복사 · <kbd>Ctrl</kbd>+<kbd>D</kbd> 복제 · 더블클릭 글자/번호 수정 · <kbd>Shift</kbd>+클릭 또는 빈 곳 드래그로 여러 개 선택 · <kbd>Ctrl</kbd>+<kbd>A</kbd> 전체 · <kbd>Ctrl</kbd>+<kbd>G</kbd> 그룹 · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> 그룹 풀기 · 선택하면 위쪽에 생기는 동그란 점을 끌어 회전 (<kbd>Shift</kbd>: 15°씩)</td></tr>'
+  +'<tr><th>도형</th><td>꺾인 화살표(<kbd>K</kbd>): 끌면 ㄱ자로 그려지고, 선 가운데 ○를 끌면 굴절점 추가, 굴절점을 더블클릭하면 삭제(이웃 점과 가로·세로로 자동 맞춤, <kbd>Shift</kbd>는 반듯하게) · 그린 도형은 선택된 채로 남아 조절점으로 크기·회전, 안쪽을 끌어 이동 · 다른 곳을 누르면 선택이 풀리고 새로 그려요 · 이미지 자르기 중에는 틀 안쪽(손 모양)을 끌면 그림만 틀 안에서 옮겨요 · <kbd>Delete</kbd> 삭제 · 방향키 1px 이동(Shift 10px) · <kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd> 복사 · <kbd>Ctrl</kbd>+<kbd>D</kbd> 복제 · 더블클릭 글자/번호 수정 · <kbd>Shift</kbd>+클릭 또는 빈 곳 드래그로 여러 개 선택 · <kbd>Ctrl</kbd>+<kbd>A</kbd> 전체 · <kbd>Ctrl</kbd>+<kbd>G</kbd> 그룹 · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> 그룹 풀기 · 선택하면 위쪽에 생기는 동그란 점을 끌어 회전 (<kbd>Shift</kbd>: 15°씩)</td></tr>'
   +'<tr><th>패널</th><td><kbd>Alt</kbd>+<kbd>1</kbd> 왼쪽 목록 접기/펴기 · <kbd>Alt</kbd>+<kbd>2</kbd> 오른쪽 도구 접기/펴기 · 패널 사이 경계선을 드래그하면 폭 조절(더블클릭: 기본 폭) · 목록 아래 작게/보통/크게로 섬네일 크기 · 설정은 자동 기억</td></tr>'
   +'<tr><th>배치</th><td><kbd>]</kbd>/<kbd>[</kbd> 한 단계 앞/뒤 · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>/<kbd>[</kbd> 맨 앞/맨 뒤 · <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>/<kbd>V</kbd> 스타일 복사/붙여넣기 · <kbd>Alt</kbd>+클릭 잠긴 도형 선택 · 드래그 중 <kbd>Alt</kbd> 스냅 잠시 끄기</td></tr>'
   +'<tr><th>화면</th><td><kbd>Ctrl</kbd>+휠 또는 <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd> 확대·축소 · <kbd>Ctrl</kbd>+<kbd>0</kbd> 맞춤 · <kbd>Ctrl</kbd>+<kbd>1</kbd> 실제 크기(100%) · 아래쪽 %칸에 숫자 직접 입력 · <kbd>Space</kbd>+드래그 또는 휠 버튼 드래그로 이동</td></tr>'
@@ -477,7 +477,7 @@ document.addEventListener('keydown',e=>{
   if((tn==='SELECT'||(tn==='INPUT'&&t.type==='range'))&&c.startsWith('Arrow'))return;
   if(c==='F5'){e.preventDefault();startPresent('single',e.shiftKey?cur:0);return;}
   const m=c.match(/^(?:Digit|Numpad)([1-9])$/);if(m){applyPreset(+m[1]-1);return;}
-  const tk={KeyV:'select',KeyR:'rect',KeyO:'ellipse',KeyL:'line',KeyA:'arrow',KeyN:'num',KeyT:'text',KeyM:'mosaic',KeyP:'pen'};
+  const tk={KeyV:'select',KeyR:'rect',KeyO:'ellipse',KeyL:'line',KeyA:'arrow',KeyK:'elbow',KeyN:'num',KeyT:'text',KeyM:'mosaic',KeyP:'pen'};
   if(c==='KeyB'&&!ctrl&&!e.altKey){e.preventDefault();setTool('rect');toolVar='nbox';Object.assign(ST.rect,clone(RECT_VAR.nbox));markTools();markFavs();renderInspector();return;}
   if(c==='KeyH'&&!ctrl&&!e.altKey){e.preventDefault();setTool('rect');toolVar='hl';Object.assign(ST.rect,clone(RECT_VAR.hl));markTools();markFavs();renderInspector();return;}
   if(c==='KeyR'&&!ctrl&&!e.altKey){e.preventDefault();setTool('rect');toolVar='round';Object.assign(ST.rect,clone(RECT_VAR.round));markTools();markFavs();renderInspector();return;}

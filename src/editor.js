@@ -24,6 +24,7 @@ const DEF={
   rect:{stroke:'#E23B2E',sw:4,fill:'#E23B2E',fillA:0,dash:0,radius:0,badgePos:'tl',badgeS:40,badgeC:'#EA580C'},
   ellipse:{stroke:'#E23B2E',sw:4,fill:'#E23B2E',fillA:0,dash:0},
   arrow:{stroke:'#2563EB',sw:5,head:1,dash:0},
+  elbow:{stroke:'#2563EB',sw:5,head:1,dash:0},
   line:{stroke:'#2563EB',sw:5,dash:0},
   img:{bw:0,bc:'#111111',radius:0,shadow:0,opacity:1,flip:0},
   num:{shape:'circle',fill:'#EA580C',stroke:'#FFFFFF',sw:2,color:'#FFFFFF',size:44},
@@ -31,7 +32,7 @@ const DEF={
   mosaic:{shape:'rect',mode:'pixel',strength:14,color:'#000000'},
   pen:{stroke:'#E23B2E',sw:5,alpha:1}
 };
-const KIND_NAME={rect:'사각형',ellipse:'원',arrow:'화살표',line:'직선',img:'이미지',num:'번호',text:'글자',mosaic:'모자이크',pen:'펜'};
+const KIND_NAME={rect:'사각형',ellipse:'원',arrow:'화살표',elbow:'꺾인 화살표',line:'직선',img:'이미지',num:'번호',text:'글자',mosaic:'모자이크',pen:'펜'};
 const DASH=[[0,'실선'],[1,'점선'],[2,'짧은 점선']];
 const FIELDS={
   rect:[['stroke','선 색','color'],['sw','선 굵기','range',0,24,1],['fill','채움 색','color'],['fillA','채움 농도(0=투명)','range',0,1,.05],['radius','모서리 둥글기','range',0,60,1],['dash','선 모양','select',DASH],['shadow','그림자','check'],['badge','번호','range',1,99,1],['badgePos','번호 위치','select',[['tl','왼쪽 위'],['tr','오른쪽 위'],['bl','왼쪽 아래'],['br','오른쪽 아래']]],['badgeS','번호 크기','range',20,100,1],['badgeC','번호 색','color']],
@@ -39,6 +40,7 @@ const FIELDS={
   line:[['stroke','색','color'],['sw','굵기','range',1,24,1],['dash','선 모양','select',DASH]],
   img:[['bw','테두리 굵기','range',0,24,1],['bc','테두리 색','color'],['radius','모서리 둥글기','range',0,200,1],['shadow','그림자','check'],['opacity','투명도(1=불투명)','range',.1,1,.05],['flip','좌우 반전','check']],
   arrow:[['stroke','색','color'],['sw','굵기','range',1,24,1],['head','화살촉','select',[[1,'한쪽'],[2,'양쪽'],[0,'없음']]],['dash','선 모양','select',DASH]],
+  elbow:[['stroke','색','color'],['sw','굵기','range',1,24,1],['head','화살촉','select',[[1,'한쪽'],[2,'양쪽'],[0,'없음']]],['dash','선 모양','select',DASH]],
   num:[['shape','모양','select',[['circle','원'],['square','사각'],['round','둥근 사각']]],['fill','채움 색','color'],['color','숫자 색','color'],['stroke','테두리 색','color'],['sw','테두리 굵기','range',0,10,1],['size','크기','range',20,120,1]],
   text:[['color','글자 색','color'],['size','글자 크기(pt)','range',6,90,.5,'pt'],['font','글꼴','select',[['sans','고딕'],['serif','명조'],['mono','고정폭']]],['bold','굵게','check'],['italic','기울임','check'],['underline','밑줄','check'],['strike','취소선','check'],['align','정렬','select',[['left','왼쪽'],['center','가운데'],['right','오른쪽']]],['lh','줄 간격','range',1,2.4,.05],['bg','배경 색','color'],['bgA','배경 농도','range',0,1,.05],['outline','외곽선 굵기','range',0,10,.5],['outlineC','외곽선 색','color'],['shadow','그림자','check'],['boxW','상자 테두리 굵기','range',0,16,.5],['boxC','상자 테두리 색','color'],['boxR','상자 모서리 둥글기','range',0,80,1],['boxPad','상자 안쪽 여백','range',0,60,1]],
   mosaic:[['shape','모양','select',[['rect','사각형'],['ellipse','원'],['free','자유 영역']]],['mode','종류','select',[['pixel','모자이크'],['blur','흐리게(블러)'],['solid','단색 가림']]],['strength','강도','range',4,60,1],['color','단색 가림 색','color']],
@@ -47,8 +49,8 @@ const FIELDS={
 const NUMERIC_SELECT=new Set(['dash','head']);
 function defPresets(){
   return [
-    {name:'빨간 박스(둥근)',kind:'rect',style:{...DEF.rect,radius:10}},
-    {name:'파란 박스(직사각)',kind:'rect',style:{...DEF.rect,radius:0,stroke:'#2563EB',fill:'#2563EB'}},
+    {name:'주황 박스(직사각)',kind:'rect',style:{...DEF.rect,radius:0,stroke:'#EA580C',fill:'#EA580C'}},
+    {name:'주황 번호사각',kind:'rect',style:{...DEF.rect,radius:6,stroke:'#EA580C',sw:4,fill:'#EA580C',fillA:0,badgeAuto:1,badgePos:'tl',badgeS:40,badgeC:'#EA580C'}},
     {name:'노란 형광',kind:'rect',style:{...DEF.rect,stroke:'#FFE066',sw:0,fill:'#FFE066',fillA:.5,radius:2}},
     {name:'빨간 원',kind:'ellipse',style:{...DEF.ellipse}},
     {name:'번호 (주황·기본)',kind:'num',style:{...DEF.num}},
@@ -58,11 +60,13 @@ function defPresets(){
     {name:'라벨 글자',kind:'text',style:{...DEF.text}},
     {name:'번호 (빨강·주의)',kind:'num',style:{...DEF.num,fill:'#DC2626'}},
     {name:'번호 (초록·완료)',kind:'num',style:{...DEF.num,fill:'#15803D'}},
-    {name:'번호 (파랑·대안)',kind:'num',style:{...DEF.num,fill:'#1D4ED8'}},
-    {name:'번호 사각형',kind:'rect',style:{...DEF.rect,radius:6,stroke:'#EA580C',sw:4,fill:'#EA580C',fillA:0,badgeAuto:1,badgePos:'tl',badgeS:40,badgeC:'#EA580C'}}
+    {name:'번호 (파랑·대안)',kind:'num',style:{...DEF.num,fill:'#1D4ED8'}}
   ].map(p=>({id:uid(),...p}));
 }
-function loadPresets(){try{const v=JSON.parse(localStorage.getItem('ls.presets')||'null');if(Array.isArray(v)&&v.length)return v;}catch(e){}return null;}
+function loadPresets(){try{const v=JSON.parse(localStorage.getItem('ls.presets')||'null');if(Array.isArray(v)&&v.length){const d=defPresets();
+  if(v[0]&&v[0].name==='빨간 박스(둥근)'&&v[0].style&&v[0].style.stroke==='#E23B2E'&&v[0].style.radius===10)v[0]={...d[0],id:v[0].id};
+  if(v[1]&&v[1].name==='파란 박스(직사각)'&&v[1].style&&v[1].style.stroke==='#2563EB'&&!v[1].style.radius)v[1]={...d[1],id:v[1].id};
+  return v;}}catch(e){}return null;}
 function savePresets(){try{localStorage.setItem('ls.presets',JSON.stringify(P.presets));}catch(e){}}
 
 /* ===================== 프로젝트 상태 ===================== */
@@ -106,7 +110,7 @@ function initResizers(){
   addEventListener('resize',applyLayout);
 }
 const view={s:1,z:1,px:0,py:0};let activeFav=-1,msel=[],marq=null,guides=[],spaceDown=false,styleClip=null;let snapOn=lsGet('ls.snap')!=='0',autoRenum=lsGet('ls.renum')!=='0';
-const TOOL_NAME={select:'선택',rect:'사각형',ellipse:'원',line:'직선',arrow:'화살표',num:'번호',text:'글자',mosaic:'모자이크',pen:'펜'};
+const TOOL_NAME={select:'선택',rect:'사각형',ellipse:'원',line:'직선',arrow:'화살표',elbow:'꺾인 화살표',num:'번호',text:'글자',mosaic:'모자이크',pen:'펜'};
 const ST=clone(DEF);
 const curSlide=()=>editMaster?((P.masters||[]).find(m=>m.id===editMaster)||P.slides[cur]):P.slides[cur];
 const findObj=id=>curSlide().objects.find(o=>o.id===id);
@@ -161,6 +165,7 @@ function bbox(o){
     case 'rect':case 'ellipse':case 'img':return {x:o.x,y:o.y,w:o.w,h:o.h};
     case 'mosaic':return o.shape==='free'?ptsBox(o.pts):{x:o.x,y:o.y,w:o.w,h:o.h};
     case 'pen':return ptsBox(o.pts,o.sw/2);
+    case 'elbow':return ptsBox(o.pts,0);
     case 'arrow':return {x:Math.min(o.x1,o.x2),y:Math.min(o.y1,o.y2),w:Math.abs(o.x2-o.x1),h:Math.abs(o.y2-o.y1)};
     case 'num':{const r=o.size/2;return {x:o.x-r,y:o.y-r,w:o.size,h:o.size};}
     case 'text':{const m=textMetrics(o);return {x:o.x,y:o.y,w:m.w,h:m.h};}
@@ -175,7 +180,7 @@ function hitObj(o,x,y,tol){
     case 'img':case 'text':case 'mosaic':return x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;
     case 'num':return o.shape==='circle'?Math.hypot(x-o.x,y-o.y)<=o.size/2+tol:(Math.abs(x-o.x)<=o.size/2+tol&&Math.abs(y-o.y)<=o.size/2+tol);
     case 'arrow':return segDist(x,y,o.x1,o.y1,o.x2,o.y2)<=Math.max(tol,o.sw);
-    case 'pen':{const r=Math.max(tol,o.sw/2+2);if(o.pts.length===1)return Math.hypot(x-o.pts[0][0],y-o.pts[0][1])<=r;for(let i=1;i<o.pts.length;i++)if(segDist(x,y,o.pts[i-1][0],o.pts[i-1][1],o.pts[i][0],o.pts[i][1])<=r)return true;return false;}
+    case 'elbow':case 'pen':{const r=Math.max(tol,o.sw/2+2);if(o.pts.length===1)return Math.hypot(x-o.pts[0][0],y-o.pts[0][1])<=r;for(let i=1;i<o.pts.length;i++)if(segDist(x,y,o.pts[i-1][0],o.pts[i-1][1],o.pts[i][0],o.pts[i][1])<=r)return true;return false;}
     case 'rect':{const half=o.sw/2+tol;const inOuter=x>=b.x-half&&x<=b.x+b.w+half&&y>=b.y-half&&y<=b.y+b.h+half;if(!inOuter)return false;if(o.fillA>0.05||o.sw===0)return true;const inInner=x>b.x+half&&x<b.x+b.w-half&&y>b.y+half&&y<b.y+b.h-half;return !inInner;}
     case 'ellipse':{const rx=b.w/2||1,ry=b.h/2||1,nx=(x-b.x-rx)/rx,ny=(y-b.y-ry)/ry,d=Math.hypot(nx,ny),r=Math.min(rx,ry),t=(tol+o.sw/2)/r;if(o.fillA>0.05||o.sw===0)return d<=1+t;return Math.abs(d-1)<=t;}
   }
@@ -209,6 +214,10 @@ function rotateObj(o,og,fc,deg){
 function boxHandles(b){const x2=b.x+b.w,y2=b.y+b.h,cx=b.x+b.w/2,cy=b.y+b.h/2;return [{n:'nw',x:b.x,y:b.y},{n:'n',x:cx,y:b.y},{n:'ne',x:x2,y:b.y},{n:'e',x:x2,y:cy},{n:'se',x:x2,y:y2},{n:'s',x:cx,y:y2},{n:'sw',x:b.x,y:y2},{n:'w',x:b.x,y:cy}];}
 function handlesOf(o){
   if(o.t==='arrow')return [{n:'a1',x:o.x1,y:o.y1},{n:'a2',x:o.x2,y:o.y2}];
+  if(o.t==='elbow'){ // p=꺾이는 점(끌기·더블클릭 삭제), m=선 가운데(끌면 굴절점 추가)
+    const hs=o.pts.map((q,i)=>({n:'p'+i,x:q[0],y:q[1]}));
+    for(let i=0;i+1<o.pts.length;i++){const a=o.pts[i],b=o.pts[i+1];if(Math.hypot(b[0]-a[0],b[1]-a[1])*view.s>36)hs.push({n:'m'+i,x:(a[0]+b[0])/2,y:(a[1]+b[1])/2});}
+    return hs;}
   if(!isBoxy(o))return [];
   return boxHandles(bbox(o));
 }
@@ -263,6 +272,13 @@ function annRaw(o){
       if(o.head>=1){x2=o.x2-ux*hs*0.8;y2=o.y2-uy*hs*0.8;s+=head(o.x2,o.y2,ux,uy);}
       if(o.head==2){x1=o.x1+ux*hs*0.8;y1=o.y1+uy*hs*0.8;s+=head(o.x1,o.y1,-ux,-uy);}
       return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+o.stroke+'" stroke-width="'+o.sw+'" stroke-linecap="round"'+dashAttr(o)+'/>'+s;
+    }
+    case 'elbow':{
+      const P=o.pts.map(q=>q.slice()),n=P.length;if(n<2)return '';let s='';
+      const dir=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;return [dx/L,dy/L,L];};
+      const head=(i,j)=>{const [ux,uy,L]=dir(P[j],P[i]),hs=Math.min(L*0.6,o.sw*3+12),tx=P[i][0],ty=P[i][1],bx=tx-ux*hs,by=ty-uy*hs;s+='<polygon points="'+tx+','+ty+' '+(bx-uy*hs*.5)+','+(by+ux*hs*.5)+' '+(bx+uy*hs*.5)+','+(by-ux*hs*.5)+'" fill="'+o.stroke+'"/>';P[i]=[tx-ux*hs*.8,ty-uy*hs*.8];};
+      if(o.head>=1)head(n-1,n-2);if(o.head==2)head(0,1);
+      return '<polyline points="'+P.map(q=>q[0]+','+q[1]).join(' ')+'" fill="none" stroke="'+o.stroke+'" stroke-width="'+o.sw+'" stroke-linecap="round" stroke-linejoin="round"'+dashAttr(o)+'/>'+s;
     }
     case 'num':{
       const r=o.size/2,common='fill="'+o.fill+'" stroke="'+(o.sw>0?o.stroke:'none')+'" stroke-width="'+o.sw+'"';
@@ -560,6 +576,7 @@ function renderUI(){
         const tf=fr.rot?' transform="rotate('+fr.rot+' '+hd.x+' '+hd.y+')"':'';
         h+='<path d="'+d+'" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="square" stroke-linejoin="miter" vector-effect="non-scaling-stroke"'+tf+'/><path d="'+d+'" fill="none" stroke="#111827" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter" vector-effect="non-scaling-stroke"'+tf+'/>';
       }
+      else if(/^m\d/.test(hd.n))h+='<circle cx="'+hd.x+'" cy="'+hd.y+'" r="'+(hs*.5)+'" fill="#fff" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/><path d="M'+(hd.x-hs*.22)+' '+hd.y+'h'+(hs*.44)+'M'+hd.x+' '+(hd.y-hs*.22)+'v'+(hs*.44)+'" stroke="#2563EB" stroke-width="1.5" vector-effect="non-scaling-stroke"/>';
       else h+='<rect x="'+(hd.x-hs/2)+'" y="'+(hd.y-hs/2)+'" width="'+hs+'" height="'+hs+'" fill="#fff" stroke="#2563EB" stroke-width="1.5" vector-effect="non-scaling-stroke"/>';
     }
   }
@@ -598,7 +615,7 @@ function go(i){if(editMaster)return;cur=clamp(i,0,P.slides.length-1);sel=null;dr
 function markTools(){$$('#toolbar .tb').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool&&(!b.dataset.var||b.dataset.var===toolVar)));}
 function setTool(t,keep){if(editMaster&&t==='mosaic'){toast('마스터에서는 모자이크를 쓸 수 없어요');return;}tool=t;if(!keep)activeFav=-1;sel=null;draft=null;editText=false;cropId=null;markTools();box.classList.toggle('sel',t==='select');box.style.cursor=t==='select'?'default':(t==='text'?'text':'crosshair');renderUI();renderInspector();$('#stHint').textContent=HINTS[t]||'';markFavs();}
 function markFavs(){$$('#favs .fav').forEach(b=>b.classList.toggle('on',+b.dataset.i===activeFav));const el=$('#stTool');if(el)el.textContent='현재 도구: '+((tool==='rect'?VAR_NAME[toolVar]:TOOL_NAME[tool])||'')+(activeFav>=0&&P.presets[activeFav]?' · 즐겨찾기 '+(activeFav+1)+'번 ('+P.presets[activeFav].name+')':'');}
-const HINTS={select:'클릭 선택 · Shift+클릭 여러 개 · 모서리 점 크기 · 위 동그란 점 회전 · Delete 삭제 · 숫자 1~9 즐겨찾기 (전체 단축키는 우측 위 버튼)',rect:'드래그해서 사각형 그리기 (Shift: 정사각형)',ellipse:'드래그해서 원 그리기 (Shift: 정원)',arrow:'드래그해서 화살표 그리기 (Shift: 각도 고정)',line:'드래그해서 직선 그리기 (Shift: 각도 고정)',num:'클릭하면 번호가 하나씩 늘어나며 찍혀요',text:'클릭해서 글자 넣기 (Ctrl+Enter: 확정)',mosaic:'드래그해서 가리기 · 오른쪽 패널에서 사각/원/자유 영역 선택',pen:'드래그해서 자유롭게 그리기'};
+const HINTS={select:'클릭 선택 · Shift+클릭 여러 개 · 모서리 점 크기 · 위 동그란 점 회전 · Delete 삭제 · 숫자 1~9 즐겨찾기 (전체 단축키는 우측 위 버튼)',rect:'드래그해서 사각형 그리기 (Shift: 정사각형)',ellipse:'드래그해서 원 그리기 (Shift: 정원)',arrow:'드래그해서 화살표 그리기 (Shift: 각도 고정)',elbow:'드래그하면 ㄱ자 화살표 · 선 가운데 ○를 끌면 굴절점 추가 · 굴절점 더블클릭하면 삭제',line:'드래그해서 직선 그리기 (Shift: 각도 고정)',num:'클릭하면 번호가 하나씩 늘어나며 찍혀요',text:'클릭해서 글자 넣기 (Ctrl+Enter: 확정)',mosaic:'드래그해서 가리기 · 오른쪽 패널에서 사각/원/자유 영역 선택',pen:'드래그해서 자유롭게 그리기'};
 
 /* ===================== 인스펙터 ===================== */
 function ctl(f,val){
@@ -648,7 +665,8 @@ function decoRow(kind,src){
   const g=k=>src[k]!=null?src[k]:DEF[kind][k],B=(id,on,inner,tip)=>'<button type="button" data-dec="'+id+'" class="'+(on?'on':'')+'" title="'+tip+'">'+inner+'</button>';
   let h='<span class="rl">효과</span><div class="tglrow decrow">';
   if(kind==='text'){
-    h+=B('shadow',g('shadow'),'<span style="text-shadow:2px 2px 2px #888">가</span>','그림자 켜기/끄기')
+    h+=B('none',!g('shadow')&&!(g('outline')>0)&&!(g('bgA')>0)&&!(g('boxW')>0),'<span style="position:relative;color:#9CA3AF">가<svg viewBox="0 0 16 16" style="position:absolute;left:-3px;top:0;width:calc(100% + 6px);height:100%"><line x1="2" y1="14" x2="14" y2="2" stroke="#DC2626" stroke-width="1.8"/></svg></span>','효과 없음 (그림자·외곽선·배경 띠·상자 모두 끄기)')
+      +B('shadow',g('shadow'),'<span style="text-shadow:2px 2px 2px #888">가</span>','그림자 켜기/끄기')
       +B('outline',g('outline')>0,'<span style="-webkit-text-stroke:1.2px #111;color:#fff">가</span>','외곽선 켜기/끄기 (색은 글자 색에 맞춰 자동)')
       +B('tbg',g('bgA')>0,'<span style="background:#FFE066;padding:0 4px;border-radius:2px">가</span>','배경 띠 켜기/끄기')
       +B('box',g('boxW')>0,'<span style="border:2px solid #F97316;border-radius:4px;padding:0 3px">가</span>','상자 테두리 켜기/끄기 (색·굵기·모서리·여백은 아래에서)');
@@ -676,6 +694,7 @@ function decoClick(b){
     else if(id==='outline')applyDeco(kind,g('outline')>0?{outline:0}:{outline:3,outlineC:contrastOf(g('color'))});
     else if(id==='box')applyDeco(kind,g('boxW')>0?{boxW:0}:{boxW:4,boxC:g('boxC')||'#F97316',boxR:g('boxR')==null?12:g('boxR')});
     else if(id==='tbg')applyDeco(kind,{bgA:g('bgA')>0?0:.9});
+    else if(id==='none')applyDeco(kind,{shadow:0,outline:0,bgA:0,boxW:0});
     else if(id==='bw')applyDeco(kind,g('bw')>0?{bw:0}:{bw:4});
     else if(id==='radius')applyDeco(kind,{radius:g('radius')>0?0:24});
     else if(id==='flip')applyDeco(kind,{flip:g('flip')?0:1});
@@ -973,6 +992,7 @@ function presetPreview(p){
     case 'ellipse':o={t:'ellipse',x:14,y:16,w:192,h:108,...s,sw:cap((s.sw==null?4:s.sw)*2,30,8)};break;
     case 'arrow':o={t:'arrow',x1:22,y1:118,x2:198,y2:22,...s,sw:cap((s.sw==null?5:s.sw)*2,28,10)};break;
     case 'line':o={t:'arrow',x1:22,y1:118,x2:198,y2:22,...s,head:0,sw:cap((s.sw==null?5:s.sw)*2,28,10)};break;
+    case 'elbow':o={t:'elbow',pts:[[22,30],[150,30],[150,118]],...s,sw:cap((s.sw==null?5:s.sw)*2,28,10)};break;
     case 'num':{const sz=cap((s.size||44)*2.2,120,96);o={t:'num',x:110,y:70,n:1,...s,size:sz,sw:cap((s.sw==null?3:s.sw)*2,16,6)};break;}
     case 'text':{const sz=cap((s.size||28)*2.4,84,66);o={t:'text',x:22,y:70-sz*.8,text:'Aa',...s,size:sz};break;}
     case 'pen':o={t:'pen',pts:[[22,110],[80,28],[130,110],[198,28]],...s,sw:cap((s.sw==null?5:s.sw)*2,30,10)};break;
@@ -1034,10 +1054,10 @@ const CUR={nw:'nwse-resize',se:'nwse-resize',ne:'nesw-resize',sw:'nesw-resize',n
 function frameHandles(fr){
   if(fr.locked)return [];
   const b=fr.box,cx=b.x+b.w/2,cy=b.y+b.h/2;let hs=[];
-  if(fr.single&&fr.single.t==='arrow')hs=handlesOf(fr.single);
+  if(fr.single&&(fr.single.t==='arrow'||fr.single.t==='elbow'))hs=handlesOf(fr.single);
   else if(isNumSel(fr))hs=boxHandles(b).filter(h=>h.n.length===2).map(h=>{const q=rotP(h.x,h.y,cx,cy,fr.rot);return {n:h.n,x:q.x,y:q.y};});
   else if(!fr.single||isBoxy(fr.single)||fr.single.t==='text'){const cm=cropId&&fr.single&&fr.single.id===cropId,o=cm?(TOUCH?15:10)/view.s:0;hs=boxHandles(b).map(h=>{const ox=h.n.includes('w')?-o:h.n.includes('e')?o:0,oy=h.n.includes('n')?-o:h.n.includes('s')?o:0,q=rotP(h.x+ox,h.y+oy,cx,cy,fr.rot);return {n:h.n,x:q.x,y:q.y};});}
-  if(rotatable(fr.list)&&!(cropId&&fr.single&&fr.single.id===cropId)){const q=rotP(cx,b.y-34/view.s,cx,cy,fr.rot);hs.push({n:'rot',x:q.x,y:q.y});}
+  if(rotatable(fr.list)&&!(cropId&&fr.single&&fr.single.id===cropId)&&!(fr.single&&fr.single.t==='elbow')){const q=rotP(cx,b.y-34/view.s,cx,cy,fr.rot);hs.push({n:'rot',x:q.x,y:q.y});}
   return hs;
 }
 function indFrame(o){return {single:o,box:bbox(o),rot:o.rot||0,list:[o],locked:false};}
@@ -1067,11 +1087,11 @@ function cropCursor(n){
 }
 function cursorFor(n,rot){
   if(cropId&&n!=='rot'){const R=['n','ne','e','se','s','sw','w','nw'],i=R.indexOf(n);return cropCursor(i<0?n:R[(i+2*Math.round(((rot||0)%360+360)%360/90))%8]);} // 회전한 그림은 화면에 보이는 방향의 모양으로
-  if(n==='rot')return ROT_CURSOR;if(n==='a1'||n==='a2')return 'move';
+  if(n==='rot')return ROT_CURSOR;if(n==='a1'||n==='a2'||/^p\d/.test(n))return 'move';if(/^m\d/.test(n))return 'copy';
   const a=((BASE_ANG[n]+(rot||0))%360+360)%360;return CUR4[Math.round(a/45)%4];
 }
 // 선택한 도형의 테두리 상자 안인지(속이 빈 사각형도 안쪽을 잡을 수 있게) · 선은 선 근처만
-function inSelBox(fr,p){const o=fr.single;if(o.t==='arrow'||o.t==='pen')return !!hitTest([o],p.x,p.y,8*TK/view.s+2);const b=fr.box,cx=b.x+b.w/2,cy=b.y+b.h/2,a=-(fr.rot||0)*Math.PI/180,dx=p.x-cx,dy=p.y-cy,lx=dx*Math.cos(a)-dy*Math.sin(a),ly=dx*Math.sin(a)+dy*Math.cos(a);return Math.abs(lx)<=b.w/2&&Math.abs(ly)<=b.h/2;}
+function inSelBox(fr,p){const o=fr.single;if(o.t==='arrow'||o.t==='pen'||o.t==='elbow')return !!hitTest([o],p.x,p.y,8*TK/view.s+2);const b=fr.box,cx=b.x+b.w/2,cy=b.y+b.h/2,a=-(fr.rot||0)*Math.PI/180,dx=p.x-cx,dy=p.y-cy,lx=dx*Math.cos(a)-dy*Math.sin(a),ly=dx*Math.sin(a)+dy*Math.cos(a);return Math.abs(lx)<=b.w/2&&Math.abs(ly)<=b.h/2;}
 function updateCursor(e){
   if(drag||document.querySelector('.te'))return;
   let c=tool==='select'?'default':(tool==='text'?'text':'crosshair');
@@ -1162,6 +1182,7 @@ box.addEventListener('pointermove',e=>{
     marq=normRect(drag.start,p,false);renderUI();
   }else if(drag.kind==='draw'){
     if(tool==='arrow'||tool==='line'){let x2=p.x,y2=p.y;if(e.shiftKey){const dx=p.x-drag.start.x,dy=p.y-drag.start.y,L=Math.hypot(dx,dy),a=Math.round(Math.atan2(dy,dx)/(Math.PI/4))*(Math.PI/4);x2=drag.start.x+Math.cos(a)*L;y2=drag.start.y+Math.sin(a)*L;}draft=makeObj(tool,{x1:drag.start.x,y1:drag.start.y,x2,y2});}
+    else if(tool==='elbow'){const a=drag.start,dx=p.x-a.x,dy=p.y-a.y,f=8/view.s;draft=makeObj('elbow',{pts:Math.abs(dx)<f||Math.abs(dy)<f?[[a.x,a.y],[p.x,p.y]]:[[a.x,a.y],[p.x,a.y],[p.x,p.y]]});} // ㄱ자: 가로로 간 뒤 세로로
     else{const r=normRect(drag.start,p,e.shiftKey);draft=tool==='mosaic'?makeObj('mosaic',r):makeObj(tool,r);}
     renderUI();
   }else if(drag.kind==='free'){
@@ -1177,9 +1198,10 @@ function endDrag(e){
     renderUI();renderInspector();return;
   }
   if(d.kind==='move'){if(!d.moved)undo.pop();renderStage();return;}
+  if(d.kind==='resize'&&d.orig.t==='elbow'&&d.h[0]==='m'){const o=findObj(d.id),q=o&&o.pts[+d.h.slice(1)+1],a=d.orig.pts[+d.h.slice(1)],b=d.orig.pts[+d.h.slice(1)+1];if(o&&q&&Math.hypot(q[0]-(a[0]+b[0])/2,q[1]-(a[1]+b[1])/2)<3/view.s){o.pts=d.orig.pts.map(x=>x.slice());undo.pop();}}
   if(d.kind==='resize'||d.kind==='resizeM'||d.kind==='rotate'||d.kind==='crop'||d.kind==='pan'){box.style.cursor='';renderStage();renderUI();return;}
   if(d.kind==='draw'&&draft){
-    const b=bbox(draft);const ok=draft.t==='arrow'?Math.hypot(draft.x2-draft.x1,draft.y2-draft.y1)>6:(b.w>5&&b.h>5);
+    const b=bbox(draft);const ok=draft.t==='arrow'?Math.hypot(draft.x2-draft.x1,draft.y2-draft.y1)>6:draft.t==='elbow'?(b.w>6||b.h>6):(b.w>5&&b.h>5);
     if(ok){snap();if(draft.t==='rect'){if(draft.badgeAuto){draft.badge=nextNum++;}if(!draft.badgeAuto)delete draft.badge;delete draft.badgeAuto;}s.objects.push(draft);setSel([draft.id]);draft=null;renderStage();renderInspector();return;}
   }else if(d.kind==='free'&&draft){
     if(draft.t==='pen'||d.pts.length>3){snap();s.objects.push(draft);}
@@ -1189,6 +1211,13 @@ function endDrag(e){
 box.addEventListener('pointerup',endDrag);box.addEventListener('pointercancel',endDrag);
 function resizeObj(o,d,p,shift){
   const og=d.orig;
+  if(og.t==='elbow'&&/^[pm]\d/.test(d.h)){ // 굴절점 끌기 · 가운데 ○를 끌면 그 자리에 새 굴절점
+    const pts=og.pts.map(q=>q.slice());let i=+d.h.slice(1);if(d.h[0]==='m'){i++;pts.splice(i,0,[p.x,p.y]);}else pts[i]=[p.x,p.y];
+    const q=pts[i],nb=[pts[i-1],pts[i+1]].filter(Boolean),t=8/view.s;
+    if(shift&&nb[0]){const b=nb[0];if(Math.abs(q[0]-b[0])<Math.abs(q[1]-b[1]))q[0]=b[0];else q[1]=b[1];}
+    else for(const b of nb){if(Math.abs(q[0]-b[0])<t)q[0]=b[0];if(Math.abs(q[1]-b[1])<t)q[1]=b[1];} // 이웃 점과 가로·세로로 맞춰 꺾임이 반듯하게
+    o.pts=pts;return;
+  }
   if(d.h==='a1'){o.x1=p.x;o.y1=p.y;if(shift){const dx=o.x1-o.x2,dy=o.y1-o.y2,L=Math.hypot(dx,dy),a=Math.round(Math.atan2(dy,dx)/(Math.PI/4))*(Math.PI/4);o.x1=o.x2+Math.cos(a)*L;o.y1=o.y2+Math.sin(a)*L;}return;}
   if(d.h==='a2'){o.x2=p.x;o.y2=p.y;if(shift){const dx=o.x2-o.x1,dy=o.y2-o.y1,L=Math.hypot(dx,dy),a=Math.round(Math.atan2(dy,dx)/(Math.PI/4))*(Math.PI/4);o.x2=o.x1+Math.cos(a)*L;o.y2=o.y1+Math.sin(a)*L;}return;}
   /* 회전된 도형도 맞는 방향으로 늘어나도록 변화량을 도형 기준 좌표로 바꿔서 계산 */
@@ -1203,7 +1232,9 @@ function resizeObj(o,d,p,shift){
   o.w=b1.w;o.h=b1.h;o.x=cw.x-b1.w/2;o.y=cw.y-b1.h/2;
 }
 box.addEventListener('dblclick',e=>{
-  if(tool!=='select'||editText)return;const p=pt(e),o=hitTest(curSlide().objects,p.x,p.y,8*TK/view.s+2);
+  if(editText)return;
+  {const l=selList(),o=l.length===1&&l[0];if(o&&o.t==='elbow'&&!o.locked&&o.pts.length>2){const p=pt(e),r=12*TK/view.s,i=o.pts.findIndex((q,k)=>k>0&&k<o.pts.length-1&&Math.hypot(q[0]-p.x,q[1]-p.y)<=r);if(i>0){snap();o.pts.splice(i,1);renderStage();toast('굴절점을 지웠어요');return;}}}
+  if(tool!=='select')return;const p=pt(e),o=hitTest(curSlide().objects,p.x,p.y,8*TK/view.s+2);
   if(!o)return;
   if(o.t==='text'){setSel([o.id]);openTextEditor(o,false);}
   else if(o.t==='img'){setSel([o.id]);startCrop();}

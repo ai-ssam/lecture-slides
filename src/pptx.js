@@ -29,6 +29,10 @@ function pptAnn(pptx,sl,o,k,pt){
       const opt={x:Math.min(o.x1,o.x2)*k,y:Math.min(o.y1,o.y2)*k,w:Math.abs(o.x2-o.x1)*k,h:Math.abs(o.y2-o.y1)*k,flipH:o.x1>o.x2,flipV:o.y1>o.y2,line:lineOf(o.stroke,o.sw,o.dash)};
       if(o.head>=1)opt.line.endArrowType='triangle';if(o.head===2)opt.line.beginArrowType='triangle';
       sl.addShape(ST.line,opt);return;}
+    case 'elbow':{ // 꺾인 화살표: 마디마다 직선, 끝 마디에 화살촉
+      const P=o.pts;for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],opt={x:Math.min(a[0],b[0])*k,y:Math.min(a[1],b[1])*k,w:Math.abs(b[0]-a[0])*k,h:Math.abs(b[1]-a[1])*k,flipH:a[0]>b[0],flipV:a[1]>b[1],line:lineOf(o.stroke,o.sw,o.dash)};
+        if(o.head>=1&&i===P.length-2)opt.line.endArrowType='triangle';if(o.head===2&&i===0)opt.line.beginArrowType='triangle';sl.addShape(ST.line,opt);}
+      return;}
     case 'num':{
       const r=o.size/2,fs=o.size*(String(o.n).length>1?.46:.58);
       const opt={shape:o.shape==='circle'?ST.ellipse:(o.shape==='round'?ST.roundRect:ST.rect),x:(o.x-r)*k,y:(o.y-r)*k,w:o.size*k,h:o.size*k,rotate:o.rot||0,fill:{color:hex6(o.fill)},line:lineOf(o.stroke,o.sw,0),fontFace:PPT_FONT.sans,fontSize:Math.max(6,Math.round(fs*pt*2)/2),bold:true,color:hex6(o.color),align:'center',valign:'middle',margin:0,fit:'none'};
