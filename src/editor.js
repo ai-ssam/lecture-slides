@@ -1044,6 +1044,14 @@ function indFrame(o){return {single:o,box:bbox(o),rot:o.rot||0,list:[o],locked:f
 function handleAt(fr,p){
   const cm=cropId&&fr.single&&fr.single.id===cropId,hs=(cm?8:12)*TK/view.s;
   for(const hd of frameHandles(fr))if(Math.abs(hd.x-p.x)<=hs&&Math.abs(hd.y-p.y)<=hs)return hd;
+  if(cm&&!fr.locked){ // 자르기 틀은 조절점 표시만이 아니라 가장자리 전체를 잡을 수 있게 (안쪽 8px ~ 바깥 조절점까지, 모서리 근처는 모서리)
+    const b=fr.box,a=-fr.rot*Math.PI/180,dx=p.x-b.x-b.w/2,dy=p.y-b.y-b.h/2,lx=dx*Math.cos(a)-dy*Math.sin(a),ly=dx*Math.sin(a)+dy*Math.cos(a),hw=b.w/2,hh=b.h/2;
+    const band=8*TK/view.s,out=((TOUCH?15:10)+8*TK)/view.s,cb=20*TK/view.s;
+    if(Math.abs(lx)<=hw+out&&Math.abs(ly)<=hh+out){
+      const ex=lx<-hw+band?'w':lx>hw-band?'e':'',ey=ly<-hh+band?'n':ly>hh-band?'s':'';
+      if(ex||ey){const v=ey||(Math.abs(ly)>hh-cb?(ly<0?'n':'s'):''),h=ex||(Math.abs(lx)>hw-cb?(lx<0?'w':'e'):'');return {n:v+h,x:p.x,y:p.y};}
+    }
+  }
   if(fr.list.length>1&&!fr.locked){const h2=9*TK/view.s;for(const o of fr.list){if(o.locked)continue;for(const hd of frameHandles(indFrame(o))){if(hd.n==='rot')continue;if(Math.abs(hd.x-p.x)<=h2&&Math.abs(hd.y-p.y)<=h2)return {...hd,obj:o};}}}
   return null;
 }
@@ -1058,7 +1066,7 @@ function cropCursor(n){
   return cropCurCache[n]='url("data:image/svg+xml,'+encodeURIComponent(svg)+'") '+CROP_HOT[n]+', crosshair';
 }
 function cursorFor(n,rot){
-  if(cropId&&n!=='rot')return cropCursor(n);
+  if(cropId&&n!=='rot'){const R=['n','ne','e','se','s','sw','w','nw'],i=R.indexOf(n);return cropCursor(i<0?n:R[(i+2*Math.round(((rot||0)%360+360)%360/90))%8]);} // 회전한 그림은 화면에 보이는 방향의 모양으로
   if(n==='rot')return ROT_CURSOR;if(n==='a1'||n==='a2')return 'move';
   const a=((BASE_ANG[n]+(rot||0))%360+360)%360;return CUR4[Math.round(a/45)%4];
 }
@@ -1071,7 +1079,7 @@ function updateCursor(e){
   if(tool==='select'&&!editText){
     const p=pt(e),fr=selFrame(),hd=fr&&handleAt(fr,p),co=cropId&&findObj(cropId);
     if(hd)c=cursorFor(hd.n,hd.obj?(hd.obj.rot||0):fr.rot);
-    else if(co&&hitTest([co],p.x,p.y,2))c='grab'; // 자르기 중: 안쪽을 끌면 그림을 틀 안에서 옮김
+    else if(co&&inCropFull(co,p))c='grab'; // 자르기 중: 안쪽을 끌면 그림을 틀 안에서 옮김
     else if(hitTest(curSlide().objects,p.x,p.y,8*TK/view.s+2))c='move';
   }else if(!['num','text','pen','select'].includes(tool)&&!editText){
     const p=pt(e),fr=selFrame();
@@ -1096,7 +1104,7 @@ box.addEventListener('pointerdown',e=>{
       return;
     }
     const co=cropId&&findObj(cropId);
-    if(co&&hitTest([co],p.x,p.y,2)){snap();box.style.cursor='grabbing';drag={kind:'pan',orig:cloneObj(co),id:co.id,start:p};return;}
+    if(co&&inCropFull(co,p)){snap();box.style.cursor='grabbing';drag={kind:'pan',orig:cloneObj(co),id:co.id,start:p};return;}
     const hit=hitTest(s.objects,p.x,p.y,8*TK/view.s+2,e.altKey);
     if(hit){
       if(hit.locked){setSel([hit.id]);drag=null;renderUI();renderInspector();toast('잠긴 도형이에요 · 오른쪽 패널에서 잠금을 풀 수 있어요');return;}
@@ -1756,7 +1764,7 @@ window.addEventListener('blur',()=>{spaceDown=false;});
     const p=pt(e),fr=selFrame();
     if(fr&&handleAt(fr,p))return 'h';
     if(!cropId&&hitTest(curSlide().objects,p.x,p.y,8*TK/view.s+2,e.altKey))return 'o';
-    const co=cropId&&findObj(cropId);if(co&&hitTest([co],p.x,p.y,2))return 'c';
+    const co=cropId&&findObj(cropId);if(co&&inCropFull(co,p))return 'c';
     return null;
   };
   vp.addEventListener('pointerdown',e=>{
@@ -1781,6 +1789,8 @@ function cropPlace(o,og,nb){
   const cw={x:c0.x+off.x*cs-off.y*sn,y:c0.y+off.x*sn+off.y*cs};o.w=nb.w;o.h=nb.h;o.x=cw.x-nb.w/2;o.y=cw.y-nb.h/2;
 }
 // 자르기 틀은 그대로 두고 원본 그림만 끌어 옮김: 잘린 양(왼/오, 위/아래)을 서로 넘겨줌
+// 자르기 중 원본 그림 전체(흐리게 보이는 바깥 부분 포함) 안인지
+function inCropFull(o,p){const c=o.crop||{l:0,t:0,r:0,b:0},Fw=o.w/(1-c.l-c.r),Fh=o.h/(1-c.t-c.b),L=o.flip?c.r:c.l,R=o.flip?c.l:c.r,a=-(o.rot||0)*Math.PI/180,dx=p.x-o.x-o.w/2,dy=p.y-o.y-o.h/2,lx=dx*Math.cos(a)-dy*Math.sin(a),ly=dx*Math.sin(a)+dy*Math.cos(a);return lx>=-o.w/2-L*Fw&&lx<=o.w/2+R*Fw&&ly>=-o.h/2-c.t*Fh&&ly<=o.h/2+c.b*Fh;}
 function cropPan(o,d,p){
   const og=d.orig,c=og.crop||{l:0,t:0,r:0,b:0},Fw=og.w/(1-c.l-c.r),Fh=og.h/(1-c.t-c.b),a=-(og.rot||0)*Math.PI/180;
   let dx=p.x-d.start.x,dy=p.y-d.start.y;[dx,dy]=[dx*Math.cos(a)-dy*Math.sin(a),dx*Math.sin(a)+dy*Math.cos(a)];
