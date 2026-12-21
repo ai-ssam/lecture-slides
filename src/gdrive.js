@@ -35,12 +35,39 @@ async function gdSave(){
     }
     if(!r){
       const b='ls'+Date.now(),meta={name,mimeType:'application/json',appProperties:{app:'lecture-slides'}};
-      r=await gdFetch(GD_UP+'?uploadType=multipart&fields=id,modifiedTime',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:'--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+data+'\r\n--'+b+'--'});
+      if(gdFolder)meta.parents=[gdFolder.id];
+      const post=()=>gdFetch(GD_UP+'?uploadType=multipart&fields=id,modifiedTime',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:'--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+data+'\r\n--'+b+'--'});
+      try{r=await post();}catch(e){if(!(gdFolder&&e.status===404))throw e;toast('저장 폴더를 찾을 수 없어 「내 드라이브」에 저장해요');gdSetFolder(null);delete meta.parents;r=await post();}
     }
-    const j=await r.json();P.gdId=j.id;gdMod=Date.parse(j.modifiedTime);
+    const j=await r.json();P.gdId=j.id;gdMod=Date.parse(j.modifiedTime);addRecentGd(j.id,name);
     dirty=false;$('#dirty').textContent='저장됨';setTimeout(()=>{if(!dirty)$('#dirty').textContent='';},2500);
     toast('구글 드라이브에 저장했어요: '+name);
   }catch(err){toast('드라이브 저장 실패: '+(err&&err.message||err));}
+}
+async function gdOpenId(id){
+  const text=await(await gdFetch(GD_API+'/'+id+'?alt=media')).text(),meta=await(await gdFetch(GD_API+'/'+id+'?fields=modifiedTime,name')).json();
+  openText(text,null);P.gdId=id;gdMod=Date.parse(meta.modifiedTime);fileHandle=null;addRecentGd(id,meta.name||P.title);
+}
+/* ---- 저장 폴더 고르기 (Google Picker: 고른 폴더에만 접근 권한이 생김) ---- */
+const GD_API_KEY=''; // Picker용 API 키(웹사이트 제한: ai-ssam.github.io, docs.google.com)
+const GD_APP_ID=GD_DEFAULT_CLIENT.split('-')[0]; // 클라우드 프로젝트 번호
+let gdFolder=null;try{gdFolder=JSON.parse(lsGet('ls.gdFolder')||'null');}catch(e){}
+function gdSetFolder(f){gdFolder=f;lsSet('ls.gdFolder',f?JSON.stringify(f):'');const b=$('#bGdFolder'),r=$('#bGdRoot');if(b)b.textContent='☁ 저장 폴더: '+(f?f.name:'내 드라이브')+' ▸';if(r)r.hidden=!f;}
+function gdLoadPicker(){return new Promise((res,rej)=>{const err=()=>rej(new Error('폴더 선택 창을 불러오지 못했어요 (인터넷 연결 확인)')),go=()=>gapi.load('picker',{callback:res,onerror:err});if(window.gapi&&gapi.load)return go();const s=document.createElement('script');s.src='https://apis.google.com/js/api.js';s.onload=go;s.onerror=err;document.head.appendChild(s);});}
+async function gdPickFolder(){
+  try{
+    const key=lsGet('ls.gdKey')||GD_API_KEY;if(!key){toast('폴더 고르기는 아직 준비 중이에요 (API 키 등록 필요)');return;}
+    const tok=await gdAuth();await gdLoadPicker();
+    const view=new google.picker.DocsView(google.picker.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes('application/vnd.google-apps.folder');
+    const f=await new Promise(res=>new google.picker.PickerBuilder().addView(view).setOAuthToken(tok).setDeveloperKey(key).setAppId(GD_APP_ID).setTitle('저장할 폴더를 고르세요').setCallback(d=>{if(d.action===google.picker.Action.PICKED)res(d.docs[0]);else if(d.action===google.picker.Action.CANCEL)res(null);}).build().setVisible(true));
+    if(!f)return;
+    gdSetFolder({id:f.id,name:f.name});
+    if(P.gdId&&confirm('지금 프로젝트도 「'+f.name+'」 폴더로 옮길까요?')){
+      const m=await(await gdFetch(GD_API+'/'+P.gdId+'?fields=parents')).json();
+      await gdFetch(GD_API+'/'+P.gdId+'?addParents='+encodeURIComponent(f.id)+'&removeParents='+encodeURIComponent((m.parents||[]).join(','))+'&fields=id',{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{}'});
+      toast('「'+f.name+'」 폴더로 옮겼어요');
+    }else toast('이제 드라이브에 새로 저장하면 「'+f.name+'」 폴더에 들어가요');
+  }catch(e){toast('폴더를 고를 수 없어요: '+(e&&e.message||e));}
 }
 async function gdOpenList(){
   try{
@@ -52,9 +79,10 @@ async function gdOpenList(){
       if(e.target.id==='gdX'){closeModal();return;}
       const b=e.target.closest('.gdf');if(!b)return;
       if(dirty&&!confirm('저장하지 않은 변경이 있어요. 그래도 열까요?'))return;
-      try{const id=b.dataset.id;toast('여는 중…');const text=await(await gdFetch(GD_API+'/'+id+'?alt=media')).text();const meta=await(await gdFetch(GD_API+'/'+id+'?fields=modifiedTime')).json();closeModal();openText(text,null);P.gdId=id;gdMod=Date.parse(meta.modifiedTime);fileHandle=null;}
+      try{toast('여는 중…');await gdOpenId(b.dataset.id);closeModal();}
       catch(err){toast('열 수 없어요: '+err.message);}
     });
   }catch(err){toast('드라이브 오류: '+(err&&err.message||err));}
 }
+gdSetFolder(gdFolder);$('#bGdFolder').onclick=gdPickFolder;$('#bGdRoot').onclick=()=>{gdSetFolder(null);toast('이제 「내 드라이브」 맨 위에 저장해요');};
 $('#bGdSave').onclick=gdSave;$('#bGdOpen').onclick=gdOpenList;$('#bGdSwitch').onclick=async()=>{gdTok=null;gdMod=0;try{await gdAuth(true);toast('로그인했어요 · 이 계정의 드라이브에 저장돼요');}catch(e){toast(e.message);}};

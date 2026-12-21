@@ -710,7 +710,7 @@ function renderInspector(){
     if(kind==='num'){h+='<div class="fld"><label>다음 번호</label><input type="number" id="nn" min="0" value="'+nextNum+'"></div>';h+='<label class="chk"><input type="checkbox" id="autoRenum"'+(autoRenum?' checked':'')+'> 번호를 지우면 자동으로 다시 매기기</label><div class="arow ic">'+AB('renum','다시 매기기','이 슬라이드의 번호를 1부터 순서대로 다시 매겨요')+'</div>';}
     if(o&&ROTT.includes(o.t))h+=ctl(['rot','회전(°)','range',0,360,1],Math.round(o.rot||0));
     if(kind==='img'){
-      if(o){h+=cropId===o.id?'<p class="hint">✂ 자르는 중 · 가장자리/모서리를 끌어서 자르고, 늘리면 다시 살아나요 (점선 = 원본 크기)</p><button class="btn cropon" id="bCropEnd">✂ 자르는 중 · 눌러서 끝내기 (Enter)</button><button class="btn" id="bCropReset">원본 크기로 되돌리기</button>':'<button class="btn" id="bCrop">✂ 이미지 자르기 (더블클릭)</button><button class="btn" id="bBgFill">🖼 배경으로 만들기 (꽉 채움·맨 뒤·잠금)</button>'+(o.crop?'<button class="btn" id="bCropReset">자르기 취소 (원본 복원)</button>':'');}
+      if(o){h+=cropId===o.id?'<p class="hint">✂ 자르는 중 · 가장자리/모서리를 끌어서 자르고, 안쪽을 끌면 그림만 옮겨져요. 늘리면 다시 살아나요 (점선 = 원본 크기)</p><button class="btn cropon" id="bCropEnd">✂ 자르는 중 · 눌러서 끝내기 (Enter)</button><button class="btn" id="bCropReset">원본 크기로 되돌리기</button>':'<button class="btn" id="bCrop">✂ 이미지 자르기 (더블클릭)</button><button class="btn" id="bBgFill">🖼 배경으로 만들기 (꽉 채움·맨 뒤·잠금)</button>'+(o.crop?'<button class="btn" id="bCropReset">자르기 취소 (원본 복원)</button>':'');}
     }else h+='<button class="btn" id="addFav">★ 이 스타일을 즐겨찾기에 저장</button>';
   }
   else if(!list.length){h+='<h4>도구</h4><p class="hint">위쪽 도구를 고르거나, 도형을 클릭해서 스타일을 바꿔요. 자주 쓰는 모양은 ★로 저장하고 숫자키 1~9 로 불러오세요.</p>';const nl=s.objects.filter(o=>o.locked).length;if(nl)h+='<p class="hint">🔒 잠긴 도형 '+nl+'개 (Alt+클릭으로 선택)</p><button class="btn" data-act="unlockAll">모두 잠금 해제</button>';}
@@ -1062,14 +1062,20 @@ function cursorFor(n,rot){
   if(n==='rot')return ROT_CURSOR;if(n==='a1'||n==='a2')return 'move';
   const a=((BASE_ANG[n]+(rot||0))%360+360)%360;return CUR4[Math.round(a/45)%4];
 }
+// 선택한 도형의 테두리 상자 안인지(속이 빈 사각형도 안쪽을 잡을 수 있게) · 선은 선 근처만
+function inSelBox(fr,p){const o=fr.single;if(o.t==='arrow'||o.t==='pen')return !!hitTest([o],p.x,p.y,8*TK/view.s+2);const b=fr.box,cx=b.x+b.w/2,cy=b.y+b.h/2,a=-(fr.rot||0)*Math.PI/180,dx=p.x-cx,dy=p.y-cy,lx=dx*Math.cos(a)-dy*Math.sin(a),ly=dx*Math.sin(a)+dy*Math.cos(a);return Math.abs(lx)<=b.w/2&&Math.abs(ly)<=b.h/2;}
 function updateCursor(e){
   if(drag||document.querySelector('.te'))return;
   let c=tool==='select'?'default':(tool==='text'?'text':'crosshair');
   if(spaceDown){box.style.cursor='grab';return;}
   if(tool==='select'&&!editText){
-    const p=pt(e),fr=selFrame(),hd=fr&&handleAt(fr,p);
+    const p=pt(e),fr=selFrame(),hd=fr&&handleAt(fr,p),co=cropId&&findObj(cropId);
     if(hd)c=cursorFor(hd.n,hd.obj?(hd.obj.rot||0):fr.rot);
+    else if(co&&hitTest([co],p.x,p.y,2))c='grab'; // 자르기 중: 안쪽을 끌면 그림을 틀 안에서 옮김
     else if(hitTest(curSlide().objects,p.x,p.y,8*TK/view.s+2))c='move';
+  }else if(!['num','text','pen','select'].includes(tool)&&!editText){
+    const p=pt(e),fr=selFrame();
+    if(fr&&fr.single&&!fr.locked){const hd=handleAt(fr,p);if(hd)c=hd.n==='rot'?ROT_CURSOR:cursorFor(hd.n,fr.rot);else if(inSelBox(fr,p))c='move';}
   }
   box.style.cursor=c;
 }
@@ -1089,6 +1095,8 @@ box.addEventListener('pointerdown',e=>{
       else drag={kind:'resizeM',h:hd.n,box0:{...fr.box},origs:fr.list.map(cloneObj),start:p};
       return;
     }
+    const co=cropId&&findObj(cropId);
+    if(co&&hitTest([co],p.x,p.y,2)){snap();box.style.cursor='grabbing';drag={kind:'pan',orig:cloneObj(co),id:co.id,start:p};return;}
     const hit=hitTest(s.objects,p.x,p.y,8*TK/view.s+2,e.altKey);
     if(hit){
       if(hit.locked){setSel([hit.id]);drag=null;renderUI();renderInspector();toast('잠긴 도형이에요 · 오른쪽 패널에서 잠금을 풀 수 있어요');return;}
@@ -1108,6 +1116,12 @@ box.addEventListener('pointerdown',e=>{
   if(tool==='num'){snap();const o=makeObj('num',{x:p.x,y:p.y,n:nextNum});nextNum++;s.objects.push(o);renderStage();renderInspector();return;}
   if(tool==='text'){drag={kind:'text',start:p};return;}
   if(tool==='pen'||(tool==='mosaic'&&ST.mosaic.shape==='free')){drag={kind:'free',pts:[[p.x,p.y]]};draft=tool==='pen'?makeObj('pen',{pts:drag.pts}):makeObj('mosaic',{shape:'free',pts:drag.pts});renderUI();return;}
+  // 그리기 도구: 방금 그린(선택된) 도형은 조절점으로 크기·회전, 몸통은 이동 · 다른 곳을 누르면 선택을 풀고 새로 그림
+  {const fr=selFrame();if(fr&&fr.single&&!fr.locked){const hd=handleAt(fr,p);
+    if(hd&&hd.n==='rot'){snap();box.style.cursor=ROT_CURSOR;const c={x:fr.box.x+fr.box.w/2,y:fr.box.y+fr.box.h/2};drag={kind:'rotate',c,a0:Math.atan2(p.y-c.y,p.x-c.x),origs:[cloneObj(fr.single)],single:true};return;}
+    if(hd){snap();box.style.cursor=cursorFor(hd.n,fr.rot);drag={kind:'resize',h:hd.n,orig:cloneObj(fr.single),id:fr.single.id,start:p};return;}
+    if(inSelBox(fr,p)){snap();drag={kind:'move',origs:[cloneObj(fr.single)],start:p,moved:false};drag.box0=unionBox(drag.origs);return;}}
+    if(selIds().length){setSel([]);renderUI();renderInspector();}}
   drag={kind:'draw',start:p};
 });
 box.addEventListener('pointermove',e=>{
@@ -1124,6 +1138,8 @@ box.addEventListener('pointermove',e=>{
     const o=findObj(drag.id);if(!o)return;resizeObj(o,drag,p,e.shiftKey);renderStage();
   }else if(drag.kind==='crop'){
     const o=findObj(drag.id);if(!o)return;cropResize(o,drag,p);renderStage();renderInspector();
+  }else if(drag.kind==='pan'){
+    const o=findObj(drag.id);if(!o)return;cropPan(o,drag,p);renderStage();
   }else if(drag.kind==='resizeM'){
     const b1=boxResize(drag.box0,drag.h,p.x-drag.start.x,p.y-drag.start.y,e.shiftKey);
     for(const og of drag.origs){const o=findObj(og.id);if(o)scaleObj(o,og,drag.box0,b1);}
@@ -1153,10 +1169,10 @@ function endDrag(e){
     renderUI();renderInspector();return;
   }
   if(d.kind==='move'){if(!d.moved)undo.pop();renderStage();return;}
-  if(d.kind==='resize'||d.kind==='resizeM'||d.kind==='rotate'||d.kind==='crop'){renderStage();return;}
+  if(d.kind==='resize'||d.kind==='resizeM'||d.kind==='rotate'||d.kind==='crop'||d.kind==='pan'){box.style.cursor='';renderStage();renderUI();return;}
   if(d.kind==='draw'&&draft){
     const b=bbox(draft);const ok=draft.t==='arrow'?Math.hypot(draft.x2-draft.x1,draft.y2-draft.y1)>6:(b.w>5&&b.h>5);
-    if(ok){snap();if(draft.t==='rect'){if(draft.badgeAuto){draft.badge=nextNum++;}if(!draft.badgeAuto)delete draft.badge;delete draft.badgeAuto;}s.objects.push(draft);}
+    if(ok){snap();if(draft.t==='rect'){if(draft.badgeAuto){draft.badge=nextNum++;}if(!draft.badgeAuto)delete draft.badge;delete draft.badgeAuto;}s.objects.push(draft);setSel([draft.id]);draft=null;renderStage();renderInspector();return;}
   }else if(d.kind==='free'&&draft){
     if(draft.t==='pen'||d.pts.length>3){snap();s.objects.push(draft);}
   }
@@ -1469,26 +1485,30 @@ async function showExtBanner(force){
 }
 
 /* ---- 최근 항목 (파일 접근 권한을 IndexedDB에 기억) ---- */
-async function recentList(){try{return ((await idb.get('recent'))||[]).filter(x=>x&&typeof x.name==='string'&&x.h&&typeof x.h.getFile==='function');}catch(e){return [];}}
+async function recentList(){try{return ((await idb.get('recent'))||[]).filter(x=>x&&typeof x.name==='string'&&(x.gd||x.h&&typeof x.h.getFile==='function'));}catch(e){return [];}}
+// 구글 드라이브 파일은 파일 id로 기억 (휴대폰·Safari에서도 됨)
+async function addRecentGd(id,name){try{const l=(await recentList()).filter(x=>x.gd!==id);l.unshift({name,t:Date.now(),gd:id});await idb.set('recent',l.slice(0,10));}catch(e){}}
 async function addRecentFile(h){
   if(!h||!window.showOpenFilePicker)return;
   try{
     let l=await recentList();const ex=[];
-    for(const x of l){let same=false;try{same=await x.h.isSameEntry(h);}catch(e){}if(!same)ex.push(x);}
+    for(const x of l){let same=false;try{same=!!x.h&&await x.h.isSameEntry(h);}catch(e){}if(!same)ex.push(x);}
     ex.unshift({name:h.name,t:Date.now(),h});await idb.set('recent',ex.slice(0,10));
   }catch(e){}
 }
 function recTime(t){const d=new Date(t),n=new Date(),p=v=>String(v).padStart(2,'0'),dd=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);return dd===0?'오늘 '+p(d.getHours())+':'+p(d.getMinutes()):dd===1?'어제':(d.getMonth()+1)+'/'+d.getDate();}
 async function renderRecent(){
   const box=$('#recBox');if(!box)return;
-  if(!window.showOpenFilePicker){box.hidden=true;return;}
-  box.hidden=false;const l=await recentList(),list=$('#recList');
-  list.innerHTML=l.length?l.map((x,i)=>'<button class="rec" data-i="'+i+'" title="'+esc(x.name)+'"><span class="rn">'+esc(x.name.replace(/\.lecture$/,''))+'</span><span class="rt">'+recTime(x.t)+'</span></button>').join(''):'<div class="rnone">최근 항목 없음</div>';
+  const l=await recentList(),list=$('#recList');
+  if(!window.showOpenFilePicker&&!l.length){box.hidden=true;return;}
+  box.hidden=false;
+  list.innerHTML=l.length?l.map((x,i)=>'<button class="rec" data-i="'+i+'" title="'+esc(x.name)+'"><span class="rn">'+(x.gd?'☁ ':'')+esc(x.name.replace(/\.lecture$/,''))+'</span><span class="rt">'+recTime(x.t)+'</span></button>').join(''):'<div class="rnone">최근 항목 없음</div>';
   $('#recClear').hidden=!l.length;$('#recH').hidden=!l.length;$('#recBox .rsep').hidden=!l.length;
 }
 async function openRecent(i){
   const l=await recentList(),x=l[i];if(!x)return;
   if(dirty&&!confirm('저장하지 않은 변경이 있어요. 그래도 열까요?'))return;
+  if(x.gd){try{toast('여는 중…');await gdOpenId(x.gd);}catch(err){if(err&&err.status===404){await idb.set('recent',l.filter((_,k)=>k!==i));toast('드라이브에서 파일을 찾을 수 없어요 · 목록에서 뺐어요');renderRecent();}else toast('열 수 없어요: '+(err&&err.message||err));}return;}
   try{
     const o={mode:'readwrite'};let p=await x.h.queryPermission(o);if(p!=='granted')p=await x.h.requestPermission(o);
     if(p!=='granted'){o.mode='read';p=await x.h.queryPermission(o);if(p!=='granted')p=await x.h.requestPermission(o);}
@@ -1736,6 +1756,7 @@ window.addEventListener('blur',()=>{spaceDown=false;});
     const p=pt(e),fr=selFrame();
     if(fr&&handleAt(fr,p))return 'h';
     if(!cropId&&hitTest(curSlide().objects,p.x,p.y,8*TK/view.s+2,e.altKey))return 'o';
+    const co=cropId&&findObj(cropId);if(co&&hitTest([co],p.x,p.y,2))return 'c';
     return null;
   };
   vp.addEventListener('pointerdown',e=>{
@@ -1746,7 +1767,7 @@ window.addEventListener('blur',()=>{spaceDown=false;});
     if(e.buttons||spaceDown)return;
     if(e.target!==vp&&e.target.id!=='boxOuter')return;
     const k=hitOut(e);let c='';
-    if(k==='h'){const fr=selFrame(),hd=handleAt(fr,pt(e));c=cursorFor(hd.n,fr.rot);}else if(k==='o')c='move';
+    if(k==='h'){const fr=selFrame(),hd=handleAt(fr,pt(e));c=cursorFor(hd.n,fr.rot);}else if(k==='o')c='move';else if(k==='c')c='grab';
     vp.style.cursor=c;
   });
   $('#cropDone').onclick=()=>{cropId=null;renderUI();renderInspector();};
@@ -1758,6 +1779,13 @@ function cropFrame(o,c){return {Fw:o.w/(1-c.l-c.r),Fh:o.h/(1-c.t-c.b)};}
 function cropPlace(o,og,nb){
   const rot=(og.rot||0)*Math.PI/180,cs=Math.cos(rot),sn=Math.sin(rot),c0={x:og.x+og.w/2,y:og.y+og.h/2},off={x:nb.x+nb.w/2-c0.x,y:nb.y+nb.h/2-c0.y};
   const cw={x:c0.x+off.x*cs-off.y*sn,y:c0.y+off.x*sn+off.y*cs};o.w=nb.w;o.h=nb.h;o.x=cw.x-nb.w/2;o.y=cw.y-nb.h/2;
+}
+// 자르기 틀은 그대로 두고 원본 그림만 끌어 옮김: 잘린 양(왼/오, 위/아래)을 서로 넘겨줌
+function cropPan(o,d,p){
+  const og=d.orig,c=og.crop||{l:0,t:0,r:0,b:0},Fw=og.w/(1-c.l-c.r),Fh=og.h/(1-c.t-c.b),a=-(og.rot||0)*Math.PI/180;
+  let dx=p.x-d.start.x,dy=p.y-d.start.y;[dx,dy]=[dx*Math.cos(a)-dy*Math.sin(a),dx*Math.sin(a)+dy*Math.cos(a)];
+  const L=og.flip?c.r:c.l,R=og.flip?c.l:c.r,mx=clamp(dx/Fw,-R,L),my=clamp(dy/Fh,-c.b,c.t);
+  const nl=L-mx,nr=R+mx;o.crop={l:og.flip?nr:nl,r:og.flip?nl:nr,t:c.t-my,b:c.b+my};
 }
 function cropResize(o,d,p){
   const og=d.orig,c0=og.crop||{l:0,t:0,r:0,b:0},{Fw,Fh}=cropFrame(og,c0);

@@ -316,7 +316,7 @@ body.mm #viewport{background:#D9CFF0}
     <input id="title" value="제목 없는 강의" title="프로젝트 이름">
     <span class="grp"><button id="bNew">새로 만들기</button></span>
     <span class="grp split" style="position:relative"><button id="bOpen" title="파일에서 열기">열기</button><button class="dd-t" data-dd="mOpen" title="더 보기">▾</button><div class="ddm" id="mOpen" hidden><button id="bGdOpen">☁ 구글 드라이브에서 열기…</button><button id="bOpenFolder">📁 동기화 폴더의 프로젝트…</button><div class="rsep"></div><button id="bHtml">HTML 가져오기…</button><button id="bPdf">PDF 가져오기…</button><button id="bPptxIn" title="PowerPoint 파일을 편집할 수 있는 슬라이드로 가져와요">PPTX 가져오기…</button><div class="rsep"></div><div id="recBox"><div class="ddh" id="recH">최근 항목</div><div id="recList"></div><div class="rsep"></div><button id="recClear" hidden>목록 비우기</button></div></div></span>
-    <span class="grp split" style="position:relative"><button id="bSave" class="pri" title="Ctrl+S · 편집용 원본(.lecture) 저장">💾 저장</button><button class="dd-t pri" data-dd="mSave" title="더 보기">▾</button><div class="ddm" id="mSave" hidden><button id="bSaveAs" title="Ctrl+Shift+S">다른 이름으로 저장…</button><button id="bGdSave" title="구글 계정으로 로그인해 드라이브에 저장 (웹 주소로 열었을 때)">☁ 구글 드라이브에 저장</button><button id="bGdSwitch" title="다른 구글 계정의 드라이브에 저장하려면">구글 계정 바꾸기</button><div class="rsep"></div><button id="bFolder" title="Google Drive·OneDrive·Dropbox 동기화 폴더 연결">📁 동기화 폴더 설정…</button><div class="rsep"></div><div class="ddh">완성본으로 내보내기</div><button id="bPng">PNG 이미지로 저장</button><button id="bPrint" title="Ctrl+P">PDF로 저장 / 인쇄…</button><button id="bPptx">PowerPoint(.pptx)로 저장</button></div></span>
+    <span class="grp split" style="position:relative"><button id="bSave" class="pri" title="Ctrl+S · 편집용 원본(.lecture) 저장">💾 저장</button><button class="dd-t pri" data-dd="mSave" title="더 보기">▾</button><div class="ddm" id="mSave" hidden><button id="bSaveAs" title="Ctrl+Shift+S">다른 이름으로 저장…</button><button id="bGdSave" title="구글 계정으로 로그인해 드라이브에 저장 (웹 주소로 열었을 때)">☁ 구글 드라이브에 저장</button><button id="bGdFolder" title="드라이브에 새로 저장할 때 넣을 폴더를 골라요 (한 번 고르면 기억해요)">☁ 저장 폴더: 내 드라이브 ▸</button><button id="bGdRoot" hidden>　저장 폴더를 「내 드라이브」로</button><button id="bGdSwitch" title="다른 구글 계정의 드라이브에 저장하려면">구글 계정 바꾸기</button><div class="rsep"></div><button id="bFolder" title="Google Drive·OneDrive·Dropbox 동기화 폴더 연결">📁 동기화 폴더 설정…</button><div class="rsep"></div><div class="ddh">완성본으로 내보내기</div><button id="bPng">PNG 이미지로 저장</button><button id="bPrint" title="Ctrl+P">PDF로 저장 / 인쇄…</button><button id="bPptx">PowerPoint(.pptx)로 저장</button></div></span>
     <span class="sep"></span>
     <span class="grp"><button id="bImg" title="이미지 파일을 현재 슬라이드에 삽입">🖼 이미지 삽입</button></span>
     <span class="grp split" style="position:relative"><button id="bCap" title="다른 창이나 화면의 영역을 캡처">📷 캡처</button><button class="dd-t" data-dd="mCap" id="bCapDd" title="이미지를 넣는 위치">▾</button><div class="ddm" id="mCap" hidden><div class="ddh">이미지 넣는 위치</div><button id="pmNew"></button><button id="pmHere"></button><div class="rsep"></div><div class="ddh">이미지 품질 (캡처·붙여넣기·삽입)</div><button id="iq_orig"></button><button id="iq_hq"></button><button id="iq_small"></button><div class="rsep"></div><button id="bShrink" title="이미 넣은 이미지들을 위 품질로 줄여 파일 용량을 줄여요">지금 프로젝트 이미지 줄이기…</button><div id="curBox"><div class="rsep"></div><div class="ddh">마우스 커서</div><button id="cur_always"></button><button id="cur_never"></button></div></div></span>
@@ -1225,7 +1225,7 @@ function renderInspector(){
     if(kind==='num'){h+='<div class="fld"><label>다음 번호</label><input type="number" id="nn" min="0" value="'+nextNum+'"></div>';h+='<label class="chk"><input type="checkbox" id="autoRenum"'+(autoRenum?' checked':'')+'> 번호를 지우면 자동으로 다시 매기기</label><div class="arow ic">'+AB('renum','다시 매기기','이 슬라이드의 번호를 1부터 순서대로 다시 매겨요')+'</div>';}
     if(o&&ROTT.includes(o.t))h+=ctl(['rot','회전(°)','range',0,360,1],Math.round(o.rot||0));
     if(kind==='img'){
-      if(o){h+=cropId===o.id?'<p class="hint">✂ 자르는 중 · 가장자리/모서리를 끌어서 자르고, 늘리면 다시 살아나요 (점선 = 원본 크기)</p><button class="btn cropon" id="bCropEnd">✂ 자르는 중 · 눌러서 끝내기 (Enter)</button><button class="btn" id="bCropReset">원본 크기로 되돌리기</button>':'<button class="btn" id="bCrop">✂ 이미지 자르기 (더블클릭)</button><button class="btn" id="bBgFill">🖼 배경으로 만들기 (꽉 채움·맨 뒤·잠금)</button>'+(o.crop?'<button class="btn" id="bCropReset">자르기 취소 (원본 복원)</button>':'');}
+      if(o){h+=cropId===o.id?'<p class="hint">✂ 자르는 중 · 가장자리/모서리를 끌어서 자르고, 안쪽을 끌면 그림만 옮겨져요. 늘리면 다시 살아나요 (점선 = 원본 크기)</p><button class="btn cropon" id="bCropEnd">✂ 자르는 중 · 눌러서 끝내기 (Enter)</button><button class="btn" id="bCropReset">원본 크기로 되돌리기</button>':'<button class="btn" id="bCrop">✂ 이미지 자르기 (더블클릭)</button><button class="btn" id="bBgFill">🖼 배경으로 만들기 (꽉 채움·맨 뒤·잠금)</button>'+(o.crop?'<button class="btn" id="bCropReset">자르기 취소 (원본 복원)</button>':'');}
     }else h+='<button class="btn" id="addFav">★ 이 스타일을 즐겨찾기에 저장</button>';
   }
   else if(!list.length){h+='<h4>도구</h4><p class="hint">위쪽 도구를 고르거나, 도형을 클릭해서 스타일을 바꿔요. 자주 쓰는 모양은 ★로 저장하고 숫자키 1~9 로 불러오세요.</p>';const nl=s.objects.filter(o=>o.locked).length;if(nl)h+='<p class="hint">🔒 잠긴 도형 '+nl+'개 (Alt+클릭으로 선택)</p><button class="btn" data-act="unlockAll">모두 잠금 해제</button>';}
@@ -1577,14 +1577,20 @@ function cursorFor(n,rot){
   if(n==='rot')return ROT_CURSOR;if(n==='a1'||n==='a2')return 'move';
   const a=((BASE_ANG[n]+(rot||0))%360+360)%360;return CUR4[Math.round(a/45)%4];
 }
+// 선택한 도형의 테두리 상자 안인지(속이 빈 사각형도 안쪽을 잡을 수 있게) · 선은 선 근처만
+function inSelBox(fr,p){const o=fr.single;if(o.t==='arrow'||o.t==='pen')return !!hitTest([o],p.x,p.y,8*TK/view.s+2);const b=fr.box,cx=b.x+b.w/2,cy=b.y+b.h/2,a=-(fr.rot||0)*Math.PI/180,dx=p.x-cx,dy=p.y-cy,lx=dx*Math.cos(a)-dy*Math.sin(a),ly=dx*Math.sin(a)+dy*Math.cos(a);return Math.abs(lx)<=b.w/2&&Math.abs(ly)<=b.h/2;}
 function updateCursor(e){
   if(drag||document.querySelector('.te'))return;
   let c=tool==='select'?'default':(tool==='text'?'text':'crosshair');
   if(spaceDown){box.style.cursor='grab';return;}
   if(tool==='select'&&!editText){
-    const p=pt(e),fr=selFrame(),hd=fr&&handleAt(fr,p);
+    const p=pt(e),fr=selFrame(),hd=fr&&handleAt(fr,p),co=cropId&&findObj(cropId);
     if(hd)c=cursorFor(hd.n,hd.obj?(hd.obj.rot||0):fr.rot);
+    else if(co&&hitTest([co],p.x,p.y,2))c='grab'; // 자르기 중: 안쪽을 끌면 그림을 틀 안에서 옮김
     else if(hitTest(curSlide().objects,p.x,p.y,8*TK/view.s+2))c='move';
+  }else if(!['num','text','pen','select'].includes(tool)&&!editText){
+    const p=pt(e),fr=selFrame();
+    if(fr&&fr.single&&!fr.locked){const hd=handleAt(fr,p);if(hd)c=hd.n==='rot'?ROT_CURSOR:cursorFor(hd.n,fr.rot);else if(inSelBox(fr,p))c='move';}
   }
   box.style.cursor=c;
 }
@@ -1604,6 +1610,8 @@ box.addEventListener('pointerdown',e=>{
       else drag={kind:'resizeM',h:hd.n,box0:{...fr.box},origs:fr.list.map(cloneObj),start:p};
       return;
     }
+    const co=cropId&&findObj(cropId);
+    if(co&&hitTest([co],p.x,p.y,2)){snap();box.style.cursor='grabbing';drag={kind:'pan',orig:cloneObj(co),id:co.id,start:p};return;}
     const hit=hitTest(s.objects,p.x,p.y,8*TK/view.s+2,e.altKey);
     if(hit){
       if(hit.locked){setSel([hit.id]);drag=null;renderUI();renderInspector();toast('잠긴 도형이에요 · 오른쪽 패널에서 잠금을 풀 수 있어요');return;}
@@ -1623,6 +1631,12 @@ box.addEventListener('pointerdown',e=>{
   if(tool==='num'){snap();const o=makeObj('num',{x:p.x,y:p.y,n:nextNum});nextNum++;s.objects.push(o);renderStage();renderInspector();return;}
   if(tool==='text'){drag={kind:'text',start:p};return;}
   if(tool==='pen'||(tool==='mosaic'&&ST.mosaic.shape==='free')){drag={kind:'free',pts:[[p.x,p.y]]};draft=tool==='pen'?makeObj('pen',{pts:drag.pts}):makeObj('mosaic',{shape:'free',pts:drag.pts});renderUI();return;}
+  // 그리기 도구: 방금 그린(선택된) 도형은 조절점으로 크기·회전, 몸통은 이동 · 다른 곳을 누르면 선택을 풀고 새로 그림
+  {const fr=selFrame();if(fr&&fr.single&&!fr.locked){const hd=handleAt(fr,p);
+    if(hd&&hd.n==='rot'){snap();box.style.cursor=ROT_CURSOR;const c={x:fr.box.x+fr.box.w/2,y:fr.box.y+fr.box.h/2};drag={kind:'rotate',c,a0:Math.atan2(p.y-c.y,p.x-c.x),origs:[cloneObj(fr.single)],single:true};return;}
+    if(hd){snap();box.style.cursor=cursorFor(hd.n,fr.rot);drag={kind:'resize',h:hd.n,orig:cloneObj(fr.single),id:fr.single.id,start:p};return;}
+    if(inSelBox(fr,p)){snap();drag={kind:'move',origs:[cloneObj(fr.single)],start:p,moved:false};drag.box0=unionBox(drag.origs);return;}}
+    if(selIds().length){setSel([]);renderUI();renderInspector();}}
   drag={kind:'draw',start:p};
 });
 box.addEventListener('pointermove',e=>{
@@ -1639,6 +1653,8 @@ box.addEventListener('pointermove',e=>{
     const o=findObj(drag.id);if(!o)return;resizeObj(o,drag,p,e.shiftKey);renderStage();
   }else if(drag.kind==='crop'){
     const o=findObj(drag.id);if(!o)return;cropResize(o,drag,p);renderStage();renderInspector();
+  }else if(drag.kind==='pan'){
+    const o=findObj(drag.id);if(!o)return;cropPan(o,drag,p);renderStage();
   }else if(drag.kind==='resizeM'){
     const b1=boxResize(drag.box0,drag.h,p.x-drag.start.x,p.y-drag.start.y,e.shiftKey);
     for(const og of drag.origs){const o=findObj(og.id);if(o)scaleObj(o,og,drag.box0,b1);}
@@ -1668,10 +1684,10 @@ function endDrag(e){
     renderUI();renderInspector();return;
   }
   if(d.kind==='move'){if(!d.moved)undo.pop();renderStage();return;}
-  if(d.kind==='resize'||d.kind==='resizeM'||d.kind==='rotate'||d.kind==='crop'){renderStage();return;}
+  if(d.kind==='resize'||d.kind==='resizeM'||d.kind==='rotate'||d.kind==='crop'||d.kind==='pan'){box.style.cursor='';renderStage();renderUI();return;}
   if(d.kind==='draw'&&draft){
     const b=bbox(draft);const ok=draft.t==='arrow'?Math.hypot(draft.x2-draft.x1,draft.y2-draft.y1)>6:(b.w>5&&b.h>5);
-    if(ok){snap();if(draft.t==='rect'){if(draft.badgeAuto){draft.badge=nextNum++;}if(!draft.badgeAuto)delete draft.badge;delete draft.badgeAuto;}s.objects.push(draft);}
+    if(ok){snap();if(draft.t==='rect'){if(draft.badgeAuto){draft.badge=nextNum++;}if(!draft.badgeAuto)delete draft.badge;delete draft.badgeAuto;}s.objects.push(draft);setSel([draft.id]);draft=null;renderStage();renderInspector();return;}
   }else if(d.kind==='free'&&draft){
     if(draft.t==='pen'||d.pts.length>3){snap();s.objects.push(draft);}
   }
@@ -1984,26 +2000,30 @@ async function showExtBanner(force){
 }
 
 /* ---- 최근 항목 (파일 접근 권한을 IndexedDB에 기억) ---- */
-async function recentList(){try{return ((await idb.get('recent'))||[]).filter(x=>x&&typeof x.name==='string'&&x.h&&typeof x.h.getFile==='function');}catch(e){return [];}}
+async function recentList(){try{return ((await idb.get('recent'))||[]).filter(x=>x&&typeof x.name==='string'&&(x.gd||x.h&&typeof x.h.getFile==='function'));}catch(e){return [];}}
+// 구글 드라이브 파일은 파일 id로 기억 (휴대폰·Safari에서도 됨)
+async function addRecentGd(id,name){try{const l=(await recentList()).filter(x=>x.gd!==id);l.unshift({name,t:Date.now(),gd:id});await idb.set('recent',l.slice(0,10));}catch(e){}}
 async function addRecentFile(h){
   if(!h||!window.showOpenFilePicker)return;
   try{
     let l=await recentList();const ex=[];
-    for(const x of l){let same=false;try{same=await x.h.isSameEntry(h);}catch(e){}if(!same)ex.push(x);}
+    for(const x of l){let same=false;try{same=!!x.h&&await x.h.isSameEntry(h);}catch(e){}if(!same)ex.push(x);}
     ex.unshift({name:h.name,t:Date.now(),h});await idb.set('recent',ex.slice(0,10));
   }catch(e){}
 }
 function recTime(t){const d=new Date(t),n=new Date(),p=v=>String(v).padStart(2,'0'),dd=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);return dd===0?'오늘 '+p(d.getHours())+':'+p(d.getMinutes()):dd===1?'어제':(d.getMonth()+1)+'/'+d.getDate();}
 async function renderRecent(){
   const box=$('#recBox');if(!box)return;
-  if(!window.showOpenFilePicker){box.hidden=true;return;}
-  box.hidden=false;const l=await recentList(),list=$('#recList');
-  list.innerHTML=l.length?l.map((x,i)=>'<button class="rec" data-i="'+i+'" title="'+esc(x.name)+'"><span class="rn">'+esc(x.name.replace(/\.lecture$/,''))+'</span><span class="rt">'+recTime(x.t)+'</span></button>').join(''):'<div class="rnone">최근 항목 없음</div>';
+  const l=await recentList(),list=$('#recList');
+  if(!window.showOpenFilePicker&&!l.length){box.hidden=true;return;}
+  box.hidden=false;
+  list.innerHTML=l.length?l.map((x,i)=>'<button class="rec" data-i="'+i+'" title="'+esc(x.name)+'"><span class="rn">'+(x.gd?'☁ ':'')+esc(x.name.replace(/\.lecture$/,''))+'</span><span class="rt">'+recTime(x.t)+'</span></button>').join(''):'<div class="rnone">최근 항목 없음</div>';
   $('#recClear').hidden=!l.length;$('#recH').hidden=!l.length;$('#recBox .rsep').hidden=!l.length;
 }
 async function openRecent(i){
   const l=await recentList(),x=l[i];if(!x)return;
   if(dirty&&!confirm('저장하지 않은 변경이 있어요. 그래도 열까요?'))return;
+  if(x.gd){try{toast('여는 중…');await gdOpenId(x.gd);}catch(err){if(err&&err.status===404){await idb.set('recent',l.filter((_,k)=>k!==i));toast('드라이브에서 파일을 찾을 수 없어요 · 목록에서 뺐어요');renderRecent();}else toast('열 수 없어요: '+(err&&err.message||err));}return;}
   try{
     const o={mode:'readwrite'};let p=await x.h.queryPermission(o);if(p!=='granted')p=await x.h.requestPermission(o);
     if(p!=='granted'){o.mode='read';p=await x.h.queryPermission(o);if(p!=='granted')p=await x.h.requestPermission(o);}
@@ -2251,6 +2271,7 @@ window.addEventListener('blur',()=>{spaceDown=false;});
     const p=pt(e),fr=selFrame();
     if(fr&&handleAt(fr,p))return 'h';
     if(!cropId&&hitTest(curSlide().objects,p.x,p.y,8*TK/view.s+2,e.altKey))return 'o';
+    const co=cropId&&findObj(cropId);if(co&&hitTest([co],p.x,p.y,2))return 'c';
     return null;
   };
   vp.addEventListener('pointerdown',e=>{
@@ -2261,7 +2282,7 @@ window.addEventListener('blur',()=>{spaceDown=false;});
     if(e.buttons||spaceDown)return;
     if(e.target!==vp&&e.target.id!=='boxOuter')return;
     const k=hitOut(e);let c='';
-    if(k==='h'){const fr=selFrame(),hd=handleAt(fr,pt(e));c=cursorFor(hd.n,fr.rot);}else if(k==='o')c='move';
+    if(k==='h'){const fr=selFrame(),hd=handleAt(fr,pt(e));c=cursorFor(hd.n,fr.rot);}else if(k==='o')c='move';else if(k==='c')c='grab';
     vp.style.cursor=c;
   });
   $('#cropDone').onclick=()=>{cropId=null;renderUI();renderInspector();};
@@ -2273,6 +2294,13 @@ function cropFrame(o,c){return {Fw:o.w/(1-c.l-c.r),Fh:o.h/(1-c.t-c.b)};}
 function cropPlace(o,og,nb){
   const rot=(og.rot||0)*Math.PI/180,cs=Math.cos(rot),sn=Math.sin(rot),c0={x:og.x+og.w/2,y:og.y+og.h/2},off={x:nb.x+nb.w/2-c0.x,y:nb.y+nb.h/2-c0.y};
   const cw={x:c0.x+off.x*cs-off.y*sn,y:c0.y+off.x*sn+off.y*cs};o.w=nb.w;o.h=nb.h;o.x=cw.x-nb.w/2;o.y=cw.y-nb.h/2;
+}
+// 자르기 틀은 그대로 두고 원본 그림만 끌어 옮김: 잘린 양(왼/오, 위/아래)을 서로 넘겨줌
+function cropPan(o,d,p){
+  const og=d.orig,c=og.crop||{l:0,t:0,r:0,b:0},Fw=og.w/(1-c.l-c.r),Fh=og.h/(1-c.t-c.b),a=-(og.rot||0)*Math.PI/180;
+  let dx=p.x-d.start.x,dy=p.y-d.start.y;[dx,dy]=[dx*Math.cos(a)-dy*Math.sin(a),dx*Math.sin(a)+dy*Math.cos(a)];
+  const L=og.flip?c.r:c.l,R=og.flip?c.l:c.r,mx=clamp(dx/Fw,-R,L),my=clamp(dy/Fh,-c.b,c.t);
+  const nl=L-mx,nr=R+mx;o.crop={l:og.flip?nr:nl,r:og.flip?nl:nr,t:c.t-my,b:c.b+my};
 }
 function cropResize(o,d,p){
   const og=d.orig,c0=og.crop||{l:0,t:0,r:0,b:0},{Fw,Fh}=cropFrame(og,c0);
@@ -2873,12 +2901,12 @@ function showHelp(){
   modal('<h3>단축키</h3><table>'
   +'<tr><th>편집</th><td><kbd>V</kbd> 선택 <kbd>R</kbd> 둥근사각 <kbd>H</kbd> 형광 <kbd>B</kbd> 번호사각 <kbd>O</kbd> 원 <kbd>L</kbd> 직선 <kbd>A</kbd> 화살표 <kbd>N</kbd> 번호 <kbd>T</kbd> 글자 <kbd>M</kbd> 모자이크 <kbd>P</kbd> 펜</td></tr>'
   +'<tr><th>즐겨찾기</th><td><kbd>1</kbd>~<kbd>9</kbd> 해당 스타일로 도구 전환 (도형을 선택해 둔 상태면 그 도형에 스타일 적용)</td></tr>'
-  +'<tr><th>도형</th><td><kbd>Delete</kbd> 삭제 · 방향키 1px 이동(Shift 10px) · <kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd> 복사 · <kbd>Ctrl</kbd>+<kbd>D</kbd> 복제 · 더블클릭 글자/번호 수정 · <kbd>Shift</kbd>+클릭 또는 빈 곳 드래그로 여러 개 선택 · <kbd>Ctrl</kbd>+<kbd>A</kbd> 전체 · <kbd>Ctrl</kbd>+<kbd>G</kbd> 그룹 · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> 그룹 풀기 · 선택하면 위쪽에 생기는 동그란 점을 끌어 회전 (<kbd>Shift</kbd>: 15°씩)</td></tr>'
+  +'<tr><th>도형</th><td>그린 도형은 선택된 채로 남아 조절점으로 크기·회전, 안쪽을 끌어 이동 · 다른 곳을 누르면 선택이 풀리고 새로 그려요 · 이미지 자르기 중에는 틀 안쪽(손 모양)을 끌면 그림만 틀 안에서 옮겨요 · <kbd>Delete</kbd> 삭제 · 방향키 1px 이동(Shift 10px) · <kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd> 복사 · <kbd>Ctrl</kbd>+<kbd>D</kbd> 복제 · 더블클릭 글자/번호 수정 · <kbd>Shift</kbd>+클릭 또는 빈 곳 드래그로 여러 개 선택 · <kbd>Ctrl</kbd>+<kbd>A</kbd> 전체 · <kbd>Ctrl</kbd>+<kbd>G</kbd> 그룹 · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> 그룹 풀기 · 선택하면 위쪽에 생기는 동그란 점을 끌어 회전 (<kbd>Shift</kbd>: 15°씩)</td></tr>'
   +'<tr><th>패널</th><td><kbd>Alt</kbd>+<kbd>1</kbd> 왼쪽 목록 접기/펴기 · <kbd>Alt</kbd>+<kbd>2</kbd> 오른쪽 도구 접기/펴기 · 패널 사이 경계선을 드래그하면 폭 조절(더블클릭: 기본 폭) · 목록 아래 작게/보통/크게로 섬네일 크기 · 설정은 자동 기억</td></tr>'
   +'<tr><th>배치</th><td><kbd>]</kbd>/<kbd>[</kbd> 한 단계 앞/뒤 · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>/<kbd>[</kbd> 맨 앞/맨 뒤 · <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>/<kbd>V</kbd> 스타일 복사/붙여넣기 · <kbd>Alt</kbd>+클릭 잠긴 도형 선택 · 드래그 중 <kbd>Alt</kbd> 스냅 잠시 끄기</td></tr>'
   +'<tr><th>화면</th><td><kbd>Ctrl</kbd>+휠 또는 <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd> 확대·축소 · <kbd>Ctrl</kbd>+<kbd>0</kbd> 맞춤 · <kbd>Ctrl</kbd>+<kbd>1</kbd> 실제 크기(100%) · 아래쪽 %칸에 숫자 직접 입력 · <kbd>Space</kbd>+드래그 또는 휠 버튼 드래그로 이동</td></tr>'
   +'<tr><th>꾸미기</th><td>글자/이미지를 고르면 오른쪽에 <b>아이콘 버튼</b>(그림자·외곽선·배경띠 / 테두리·둥근 모서리·그림자·반전·반투명)과 <b>기본 세트</b>가 떠요. 「＋ 내 꾸미기 저장」으로 이름 붙여 저장하고, 칩을 누르면 적용 · ✎ 이름 변경 · × 삭제. 세밀한 값은 「자세히」</td></tr>'
-  +'<tr><th>메뉴</th><td><b>저장</b>은 편집용 원본(.lecture)이고, 「저장 ▾」 아래쪽에 완성본(PNG · PDF · PowerPoint) 내보내기가 있어요. 「캡처 ▾」에서 이미지를 새 슬라이드로 넣을지 현재 슬라이드에 얹을지 고르고, 「🖼 이미지 삽입」은 이미지 파일을 현재 슬라이드에 넣고, 「열기 ▾」에는 HTML·PDF 가져오기가 있어요. PowerPoint로 저장하면 도형·글자·이미지가 편집 가능한 개체로 들어가고, 모자이크가 있는 슬라이드는 이미지가 한 장으로 합쳐져요</td></tr>'
+  +'<tr><th>메뉴</th><td>「저장 ▾ → ☁ 저장 폴더」에서 구글 드라이브 저장 폴더를 고르면 기억해요 · 「열기 ▾」 최근 항목에 드라이브 파일(☁)도 나와요 · <b>저장</b>은 편집용 원본(.lecture)이고, 「저장 ▾」 아래쪽에 완성본(PNG · PDF · PowerPoint) 내보내기가 있어요. 「캡처 ▾」에서 이미지를 새 슬라이드로 넣을지 현재 슬라이드에 얹을지 고르고, 「🖼 이미지 삽입」은 이미지 파일을 현재 슬라이드에 넣고, 「열기 ▾」에는 HTML·PDF 가져오기가 있어요. PowerPoint로 저장하면 도형·글자·이미지가 편집 가능한 개체로 들어가고, 모자이크가 있는 슬라이드는 이미지가 한 장으로 합쳐져요</td></tr>'
   +'<tr><th>PPTX</th><td>「열기 ▾ → PPTX 가져오기」 또는 파일을 끌어다 놓으면 PowerPoint 파일을 편집할 수 있는 슬라이드로 가져와요. 글상자·사진·도형·선·그룹·배경·발표자 메모·레이아웃 장식(마스터)을 가져오고, 표·차트·SmartArt·동영상은 건너뛰며 끝에 알려줘요. 컴퓨터에 없는 글꼴은 기본 고딕으로 보여요</td></tr>'
   +'<tr><th>캡처</th><td>영역 드래그로 바로 찍기 · <kbd>Space</kbd> 화면 전체 · <kbd>Enter</kbd> 같은 영역 다시 · 「다듬고 찍기」를 켜면 조절점으로 영역을 고친 뒤 <kbd>Enter</kbd> · 「지연」 3/5초 · 「단계 캡처」는 찍을 때마다 새 슬라이드에 「1단계, 2단계…」 제목 · 「테두리·그림자」 자동 꾸미기 · 닫으면 마지막 이미지가 선택돼 바로 번호·화살표로 표시 · 「↕ 스크롤 캡처」는 찍을 화면을 천천히 아래로 스크롤하면 이어붙여 긴 이미지로 만들고(머리글·바닥글은 한 번만), 「슬라이드로 나눠 완료」로 여러 장에 나눠 넣어요 · 「📌 작은 창」은 항상 위에 떠서 다른 화면을 보면서 바로 찍어요(Chrome/Edge) · 아래 목록의 ✕로 방금 찍은 이미지 지우기 · <kbd>Esc</kbd> 닫기 · 「캡처 ▾」에서 마우스 커서를 함께 찍을지 고를 수 있어요 · 휴대폰·태블릿에서는 캡처 버튼이 「사진·스크린샷」 불러오기로 바뀌어요 · 「캡처 ▾」의 <b>이미지 품질</b>(원본/고화질/작게)은 캡처·붙여넣기·삽입 모두에 적용되고, 「지금 프로젝트 이미지 줄이기」로 이미 넣은 이미지도 줄일 수 있어요</td></tr>'
   +'<tr><th>📁 폴더</th><td>「📁 폴더」에서 Google Drive·OneDrive·Dropbox 동기화 폴더를 연결하면 저장(Ctrl+S)·자동 저장이 그 폴더로 가고 목록에서 바로 열어요. 설정(즐겨찾기·내 꾸미기·화면)도 파일로 내보내고 불러올 수 있어요. 다른 기기에서 파일이 바뀌면 경고해요</td></tr>'
@@ -3080,12 +3108,39 @@ async function gdSave(){
     }
     if(!r){
       const b='ls'+Date.now(),meta={name,mimeType:'application/json',appProperties:{app:'lecture-slides'}};
-      r=await gdFetch(GD_UP+'?uploadType=multipart&fields=id,modifiedTime',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:'--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+data+'\r\n--'+b+'--'});
+      if(gdFolder)meta.parents=[gdFolder.id];
+      const post=()=>gdFetch(GD_UP+'?uploadType=multipart&fields=id,modifiedTime',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:'--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+data+'\r\n--'+b+'--'});
+      try{r=await post();}catch(e){if(!(gdFolder&&e.status===404))throw e;toast('저장 폴더를 찾을 수 없어 「내 드라이브」에 저장해요');gdSetFolder(null);delete meta.parents;r=await post();}
     }
-    const j=await r.json();P.gdId=j.id;gdMod=Date.parse(j.modifiedTime);
+    const j=await r.json();P.gdId=j.id;gdMod=Date.parse(j.modifiedTime);addRecentGd(j.id,name);
     dirty=false;$('#dirty').textContent='저장됨';setTimeout(()=>{if(!dirty)$('#dirty').textContent='';},2500);
     toast('구글 드라이브에 저장했어요: '+name);
   }catch(err){toast('드라이브 저장 실패: '+(err&&err.message||err));}
+}
+async function gdOpenId(id){
+  const text=await(await gdFetch(GD_API+'/'+id+'?alt=media')).text(),meta=await(await gdFetch(GD_API+'/'+id+'?fields=modifiedTime,name')).json();
+  openText(text,null);P.gdId=id;gdMod=Date.parse(meta.modifiedTime);fileHandle=null;addRecentGd(id,meta.name||P.title);
+}
+/* ---- 저장 폴더 고르기 (Google Picker: 고른 폴더에만 접근 권한이 생김) ---- */
+const GD_API_KEY=''; // Picker용 API 키(웹사이트 제한: ai-ssam.github.io, docs.google.com)
+const GD_APP_ID=GD_DEFAULT_CLIENT.split('-')[0]; // 클라우드 프로젝트 번호
+let gdFolder=null;try{gdFolder=JSON.parse(lsGet('ls.gdFolder')||'null');}catch(e){}
+function gdSetFolder(f){gdFolder=f;lsSet('ls.gdFolder',f?JSON.stringify(f):'');const b=$('#bGdFolder'),r=$('#bGdRoot');if(b)b.textContent='☁ 저장 폴더: '+(f?f.name:'내 드라이브')+' ▸';if(r)r.hidden=!f;}
+function gdLoadPicker(){return new Promise((res,rej)=>{const err=()=>rej(new Error('폴더 선택 창을 불러오지 못했어요 (인터넷 연결 확인)')),go=()=>gapi.load('picker',{callback:res,onerror:err});if(window.gapi&&gapi.load)return go();const s=document.createElement('script');s.src='https://apis.google.com/js/api.js';s.onload=go;s.onerror=err;document.head.appendChild(s);});}
+async function gdPickFolder(){
+  try{
+    const key=lsGet('ls.gdKey')||GD_API_KEY;if(!key){toast('폴더 고르기는 아직 준비 중이에요 (API 키 등록 필요)');return;}
+    const tok=await gdAuth();await gdLoadPicker();
+    const view=new google.picker.DocsView(google.picker.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes('application/vnd.google-apps.folder');
+    const f=await new Promise(res=>new google.picker.PickerBuilder().addView(view).setOAuthToken(tok).setDeveloperKey(key).setAppId(GD_APP_ID).setTitle('저장할 폴더를 고르세요').setCallback(d=>{if(d.action===google.picker.Action.PICKED)res(d.docs[0]);else if(d.action===google.picker.Action.CANCEL)res(null);}).build().setVisible(true));
+    if(!f)return;
+    gdSetFolder({id:f.id,name:f.name});
+    if(P.gdId&&confirm('지금 프로젝트도 「'+f.name+'」 폴더로 옮길까요?')){
+      const m=await(await gdFetch(GD_API+'/'+P.gdId+'?fields=parents')).json();
+      await gdFetch(GD_API+'/'+P.gdId+'?addParents='+encodeURIComponent(f.id)+'&removeParents='+encodeURIComponent((m.parents||[]).join(','))+'&fields=id',{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{}'});
+      toast('「'+f.name+'」 폴더로 옮겼어요');
+    }else toast('이제 드라이브에 새로 저장하면 「'+f.name+'」 폴더에 들어가요');
+  }catch(e){toast('폴더를 고를 수 없어요: '+(e&&e.message||e));}
 }
 async function gdOpenList(){
   try{
@@ -3097,11 +3152,12 @@ async function gdOpenList(){
       if(e.target.id==='gdX'){closeModal();return;}
       const b=e.target.closest('.gdf');if(!b)return;
       if(dirty&&!confirm('저장하지 않은 변경이 있어요. 그래도 열까요?'))return;
-      try{const id=b.dataset.id;toast('여는 중…');const text=await(await gdFetch(GD_API+'/'+id+'?alt=media')).text();const meta=await(await gdFetch(GD_API+'/'+id+'?fields=modifiedTime')).json();closeModal();openText(text,null);P.gdId=id;gdMod=Date.parse(meta.modifiedTime);fileHandle=null;}
+      try{toast('여는 중…');await gdOpenId(b.dataset.id);closeModal();}
       catch(err){toast('열 수 없어요: '+err.message);}
     });
   }catch(err){toast('드라이브 오류: '+(err&&err.message||err));}
 }
+gdSetFolder(gdFolder);$('#bGdFolder').onclick=gdPickFolder;$('#bGdRoot').onclick=()=>{gdSetFolder(null);toast('이제 「내 드라이브」 맨 위에 저장해요');};
 $('#bGdSave').onclick=gdSave;$('#bGdOpen').onclick=gdOpenList;$('#bGdSwitch').onclick=async()=>{gdTok=null;gdMod=0;try{await gdAuth(true);toast('로그인했어요 · 이 계정의 드라이브에 저장돼요');}catch(e){toast(e.message);}};
 /* ===================== PPTX 가져오기 =====================
    PPTX(압축된 XML 묶음)를 읽어 편집 가능한 슬라이드로 바꿈. 압축 풀기는 PPTX 내보내기 라이브러리에 든 JSZip 사용.
