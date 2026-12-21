@@ -49,7 +49,7 @@ async function gdOpenId(id){
   openText(text,null);P.gdId=id;gdMod=Date.parse(meta.modifiedTime);fileHandle=null;addRecentGd(id,meta.name||P.title);
 }
 /* ---- 저장 폴더 고르기 (Google Picker: 고른 폴더에만 접근 권한이 생김) ---- */
-const GD_API_KEY=''; // Picker용 API 키(웹사이트 제한: ai-ssam.github.io, docs.google.com)
+const GD_API_KEY='AIzaSyCoKsF8QkxRkugdd_ti1P1K2_lueUXcH5c'; // Picker용 API 키(웹사이트 제한: ai-ssam.github.io, docs.google.com)
 const GD_APP_ID=GD_DEFAULT_CLIENT.split('-')[0]; // 클라우드 프로젝트 번호
 let gdFolder=null;try{gdFolder=JSON.parse(lsGet('ls.gdFolder')||'null');}catch(e){}
 function gdSetFolder(f){gdFolder=f;lsSet('ls.gdFolder',f?JSON.stringify(f):'');const b=$('#bGdFolder'),r=$('#bGdRoot');if(b)b.textContent='☁ 저장 폴더: '+(f?f.name:'내 드라이브')+' ▸';if(r)r.hidden=!f;}
