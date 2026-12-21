@@ -1914,7 +1914,7 @@ function loadProject(d){
   $('#title').value=P.title;for(const [,t] of thumbEls)t.el.remove();thumbEls.clear();stageEl._ok=0;stageEl._sid=null;applyRatio(P.ratio);
   renderFavs();go(0);P.slides.filter(s=>s.type==='html'&&!s.thumb).forEach(queueThumb);
 }
-function openText(text,handle){try{loadProject(JSON.parse(text));fileHandle=handle;if(handle)addRecent(handle);baseMod=0;if(handle)handle.getFile().then(f=>{baseMod=f.lastModified;}).catch(()=>{});toast('열었어요: '+P.title);}catch(err){toast('열 수 없어요: '+err.message);}}
+function openText(text,handle){try{loadProject(JSON.parse(text));fileHandle=handle;if(handle)addRecentFile(handle);baseMod=0;if(handle)handle.getFile().then(f=>{baseMod=f.lastModified;}).catch(()=>{});toast('열었어요: '+P.title);}catch(err){toast('열 수 없어요: '+err.message);}}
 /* ---- 동기화 폴더 (Google Drive / OneDrive / Dropbox 데스크톱 앱 폴더) ---- */
 let dirHandle=null,baseMod=0,folderAuto=lsGet('ls.folderAuto')==='1',folderT=0,extIgnored=0;
 const safeName=n=>(String(n||'강의').replace(/[\\/:*?"<>|]/g,'_').trim().slice(0,80)||'강의');
@@ -1953,7 +1953,7 @@ async function saveProject(as){
       if(!fresh&&await externalChanged()){
         if(!confirm('⚠ 이 파일이 다른 기기나 창에서 바뀌었어요.\n지금 저장하면 그쪽 변경이 사라져요.\n\n확인: 그래도 덮어쓰기 · 취소: 저장 안 함 (「다른 이름으로」로 사본을 만들 수 있어요)')){toast('저장을 취소했어요 · 다른 이름으로 저장해 두면 안전해요');return;}
       }
-      await writeProject(fileHandle,data);addRecent(fileHandle);
+      await writeProject(fileHandle,data);addRecentFile(fileHandle);
       toast('저장했어요: '+fileHandle.name);
     }else{download(new Blob([data],{type:'application/json'}),(P.title||'강의')+'.lecture');toast('파일로 내려받았어요');}
     dirty=false;$('#dirty').textContent='저장됨';setTimeout(()=>{if(!dirty)$('#dirty').textContent='';},2500);
@@ -1984,8 +1984,8 @@ async function showExtBanner(force){
 }
 
 /* ---- 최근 항목 (파일 접근 권한을 IndexedDB에 기억) ---- */
-async function recentList(){try{return (await idb.get('recent'))||[];}catch(e){return [];}}
-async function addRecent(h){
+async function recentList(){try{return ((await idb.get('recent'))||[]).filter(x=>x&&typeof x.name==='string'&&x.h&&typeof x.h.getFile==='function');}catch(e){return [];}}
+async function addRecentFile(h){
   if(!h||!window.showOpenFilePicker)return;
   try{
     let l=await recentList();const ex=[];
