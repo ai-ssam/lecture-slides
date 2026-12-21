@@ -1058,8 +1058,8 @@ function handleAt(fr,p){
 const ROT_SVG="<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M12 4a8 8 0 1 0 7.5 5.2' fill='none' stroke='white' stroke-width='4.5' stroke-linecap='round'/><path d='M12 4a8 8 0 1 0 7.5 5.2' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/><path d='M21 2.5v8h-8z' fill='black' stroke='white' stroke-width='1.2'/></svg>";
 const ROT_CURSOR='url("data:image/svg+xml,'+encodeURIComponent(ROT_SVG)+'") 12 12, grab';
 const BASE_ANG={e:0,se:45,s:90,sw:135,w:180,nw:225,n:270,ne:315},CUR4=['ew-resize','nwse-resize','ns-resize','nesw-resize'];
-const CROP_PATHS={nw:'M8 24V8h16',ne:'M20 24V8H4',sw:'M8 4v16h16',se:'M20 4v16H4',n:'M5 7h18M14 7v16',s:'M5 21h18M14 21V5',w:'M7 5v18M7 14h16',e:'M21 5v18M21 14H5'};
-const CROP_HOT={nw:'8 8',ne:'20 8',sw:'8 20',se:'20 20',n:'14 7',s:'14 21',w:'7 14',e:'21 14'},cropCurCache={};
+const CROP_PATHS={nw:'M8 24V8h16',ne:'M20 24V8H4',sw:'M8 4v16h16',se:'M20 4v16H4',n:'M5 21h18M14 21V5',s:'M5 7h18M14 7v16',w:'M21 5v18M21 14H5',e:'M7 5v18M7 14h16'};
+const CROP_HOT={nw:'8 8',ne:'20 8',sw:'8 20',se:'20 20',n:'14 21',s:'14 7',w:'21 14',e:'7 14'},cropCurCache={};
 function cropCursor(n){
   if(cropCurCache[n])return cropCurCache[n];const d=CROP_PATHS[n];if(!d)return 'crosshair';
   const svg="<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><path d='"+d+"' fill='none' stroke='#fff' stroke-width='6' stroke-linecap='square' stroke-linejoin='miter'/><path d='"+d+"' fill='none' stroke='#111827' stroke-width='3' stroke-linecap='square' stroke-linejoin='miter'/></svg>";
